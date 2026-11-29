@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ item.title }} - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="padding:32px 24px;">
+
+  <!-- Breadcrumb & Back Link -->
+  <div style="margin-bottom:24px;">
+    <a href="{% url 'listings:explore' %}" style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--color-primary);font-weight:600;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+      <span>Back to Search</span>
+    </a>
+  </div>
+
+  <!-- Detail Two Column Layout -->
+  <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:40px;align-items:start;">
+
+    <!-- Left Column: Gallery & Details -->
+    <div>
+      <!-- Main Photo & Gallery Thumbnails -->
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-subtle);margin-bottom:32px;">
+        <div style="height:400px;background:#f5f5f0;position:relative;">
+          <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" style="width:100%;height:100%;object-fit:cover;">
+          <div style="position:absolute;top:16px;left:16px;background:rgba(36, 75, 60, 0.88);backdrop-filter:blur(6px);color:#fff;padding:6px 14px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;">
+            {{ item.category.name }}
+          </div>
+        </div>
+
+        {% if item.images.count > 1 %}
+          <div style="display:flex;gap:12px;padding:16px;background:#fff;border-top:1px solid var(--color-border);overflow-x:auto;">
+            {% for img in item.images.all %}
+              <img src="{{ img.image.url }}" style="width:72px;height:72px;border-radius:var(--radius-sm);object-fit:cover;cursor:pointer;border:2px solid var(--color-border);">
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Item Title & Spec Pills -->
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-subtle);margin-bottom:32px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <h1 style="font-size:32px;color:var(--color-primary);letter-spacing:-0.5px;">{{ item.title }}</h1>
+          {% if item.is_available %}
+            <span class="bb-status-pill bb-status-available" style="font-size:13px;padding:5px 12px;">Available</span>
+          {% else %}
+            <span class="bb-status-pill bb-status-borrowed" style="font-size:13px;padding:5px 12px;">Currently Borrowed</span>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;font-size:14px;color:var(--color-text-secondary);flex-wrap:wrap;">
+          <span style="display:flex;align-items:center;gap:4px;color:var(--color-warning);font-weight:700;">
+            ★ {{ item.average_rating }} ({{ item.review_count }} reviews)
+          </span>
+          <span>•</span>
+          <span><i data-lucide="map-pin" style="width:14px;height:14px;display:inline;"></i> {{ item.location_name }} (~{{ item.distance_km }} km)</span>
+          <span>•</span>
+          <span>Condition: <strong>{{ item.get_condition_display }}</strong></span>
+        </div>
+
+        <!-- Spec Tags -->
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+          <span style="background:var(--color-sage-light);color:var(--color-primary);font-size:13px;font-weight:600;padding:6px 14px;border-radius:var(--radius-pill);display:flex;align-items:center;gap:6px;">
+            <i data-lucide="calendar" style="width:14px;height:14px;"></i>
+            Min: {{ item.min_duration_days }}d / Max: {{ item.max_duration_days }}d
+          </span>
+          {% if item.security_deposit > 0 %}
+            <span style="background:#FFF3E0;color:#E65100;font-size:13px;font-weight:600;padding:6px 14px;border-radius:var(--radius-pill);display:flex;align-items:center;gap:6px;">
+              <i data-lucide="shield" style="width:14px;height:14px;"></i>
+              Deposit: ₹{{ item.security_deposit }}
+            </span>
+          {% endif %}
+          {% if item.community %}
+            <span style="background:#EFF6FF;color:#1E40AF;font-size:13px;font-weight:600;padding:6px 14px;border-radius:var(--radius-pill);display:flex;align-items:center;gap:6px;">
+              <i data-lucide="users" style="width:14px;height:14px;"></i>
+              {{ item.community.name }}
+            </span>
+          {% endif %}
+        </div>
+
+        <h3 style="font-size:18px;margin-bottom:10px;">About this item</h3>
+        <p style="font-size:15px;color:var(--color-text-primary);line-height:1.7;margin-bottom:28px;">
+          {{ item.description|linebreaksbr }}
+        </p>
+
+        <!-- Rules & Pickup Instructions -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-top:20px;border-top:1px solid var(--color-border);">
+          <div>
+            <h4 style="font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+              <i data-lucide="file-text" style="width:16px;height:16px;color:var(--color-primary);"></i>
+              Borrowing Terms
+            </h4>
+            <p style="font-size:13.5px;color:var(--color-text-secondary);">{{ item.rules|default:"Handle with peer care and return on time." }}</p>
+          </div>
+          <div>
+            <h4 style="font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+              <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--color-accent-terracotta);"></i>
+              Pickup & Handover
+            </h4>
+            <p style="font-size:13.5px;color:var(--color-text-secondary);">{{ item.pickup_instructions|default:"Arrange pickup location via direct message." }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Digital Borrow Passport History (from prompt Section 14) -->
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-subtle);margin-bottom:32px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <i data-lucide="shield-check" style="width:24px;height:24px;color:var(--color-success);"></i>
+            <h3 style="font-size:20px;color:var(--color-primary);">Borrow Passport</h3>
+          </div>
+          <span style="font-size:12.5px;color:var(--color-text-secondary);font-weight:600;">Verified Digital Lifecycle</span>
+        </div>
+        <p style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:20px;">
+          Each handover and inspection is securely logged in this item's permanent passport to guarantee condition transparency.
+        </p>
+
+        {% if item.passport_entries.exists %}
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            {% for entry in item.passport_entries.all %}
+              <div style="display:flex;align-items:flex-start;gap:14px;padding:12px;background:#FAF9F5;border-radius:var(--radius-sm);border:1px solid var(--color-border);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--color-primary);margin-top:6px;"></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <strong style="font-size:14px;">{{ entry.title }}</strong>
+                    <span style="font-size:12px;color:var(--color-text-muted);">{{ entry.logged_at|date:"d M Y" }}</span>
+                  </div>
+                  <div style="font-size:13px;color:var(--color-text-secondary);margin-top:2px;">{{ entry.description }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="padding:14px;background:#FAF9F5;border-radius:var(--radius-sm);border:1px solid var(--color-border);font-size:13.5px;color:var(--color-text-secondary);">
+            ✓ Item registered in pristine condition by {{ item.owner.display_name }} on {{ item.created_at|date:"d M Y" }}. First borrowing cycle open!
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Reviews Section -->
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-subtle);">
+        <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:18px;">
+          Peer Reviews ({{ reviews.count }})
+        </h3>
+        {% if reviews %}
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            {% for r in reviews %}
+              <div style="border-bottom:1px solid var(--color-border);padding-bottom:16px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <img src="{{ r.reviewer.avatar_url }}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;">
+                    <strong style="font-size:14px;">{{ r.reviewer.display_name }}</strong>
+                  </div>
+                  <span style="color:var(--color-warning);font-weight:700;font-size:13px;">★ {{ r.rating }}</span>
+                </div>
+                <p style="font-size:13.5px;color:var(--color-text-primary);">"{{ r.comment }}"</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size:13.5px;color:var(--color-text-secondary);">No reviews yet. Be the first to borrow and review!</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Sticky Booking Widget (Exact reference match!) -->
+    <div style="position:sticky;top:100px;">
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-card);">
+        
+        <!-- Price Display -->
+        <div style="margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--color-border);display:flex;align-items:baseline;justify-content:space-between;">
+          <div>
+            <span style="font-size:32px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);" id="bb_item_daily_rate" data-rate="{{ item.daily_price }}">
+              {{ item.display_price }}
+            </span>
+            {% if not item.is_free and item.daily_price > 0 %}
+              <span style="font-size:14px;color:var(--color-text-secondary);">per day</span>
+            {% endif %}
+          </div>
+          <span class="bb-status-pill bb-status-available">Instant Request</span>
+        </div>
+
+        {% if is_owner %}
+          <!-- Owner Actions -->
+          <div style="padding:16px;background:var(--color-sage-light);border-radius:var(--radius-md);margin-bottom:20px;">
+            <strong style="color:var(--color-primary);font-size:14px;">You own this item listing</strong>
+            <p style="font-size:12.5px;color:var(--color-text-secondary);margin-top:4px;">You can modify details, manage requests, or pause availability.</p>
+            <div style="display:flex;gap:10px;margin-top:14px;">
+              <a href="{% url 'listings:edit' item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="flex:1;">Edit Listing</a>
+              <a href="{% url 'listings:toggle_pause' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" style="flex:1;">
+                {% if item.is_paused %}Activate{% else %}Pause{% endif %}
+              </a>
+            </div>
+          </div>
+        {% else %}
+          <!-- Borrower Request Form -->
+          <form action="{% url 'borrowing:create_request' item.slug %}" method="post">
+            {% csrf_token %}
+            
+            <div style="margin-bottom:18px;">
+              <label class="bb-form-label" style="font-weight:700;">Select Borrow Dates</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <small style="font-size:11px;color:var(--color-text-secondary);display:block;margin-bottom:4px;">From</small>
+                  <input type="date" name="start_date" id="id_start_date" class="bb-form-control" style="font-size:13.5px;padding:8px 10px;" required>
+                </div>
+                <div>
+                  <small style="font-size:11px;color:var(--color-text-secondary);display:block;margin-bottom:4px;">To</small>
+                  <input type="date" name="end_date" id="id_end_date" class="bb-form-control" style="font-size:13.5px;padding:8px 10px;" required>
+                </div>
+              </div>
+            </div>
+
+            <div class="bb-form-group">
+              <label class="bb-form-label">Handover Preference</label>
+              <select name="collection_preference" class="bb-form-control" style="font-size:13.5px;padding:8px 12px;">
+                <option value="pickup">Self Pick-up from Owner</option>
+                <option value="meetup">Campus / Public Meetup Spot</option>
+                <option value="hostel">Hostel / Dormitory Handover</option>
+              </select>
+            </div>
+
+            <div class="bb-form-group">
+              <label class="bb-form-label">Message to Owner (Optional)</label>
+              <textarea name="message" class="bb-form-control" rows="2" style="font-size:13px;padding:8px 12px;" placeholder="Hi, I need this for my project and will return it safely!"></textarea>
+            </div>
+
+            <!-- Total Price Calculation -->
+            <div style="background:#FAF9F5;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:14px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="font-size:12px;color:var(--color-text-secondary);">Estimated Total (<span id="bb_calculated_days">1 day</span>)</div>
+                <div style="font-size:22px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);" id="bb_calculated_total_price">
+                  ₹{{ item.daily_price|default:"0" }}
+                </div>
+              </div>
+              <span style="font-size:11.5px;color:var(--color-success);font-weight:700;">No hidden platform fees</span>
+            </div>
+
+            <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;padding:13px;font-size:15px;margin-bottom:12px;">
+              <span>Send Request</span>
+              <i data-lucide="arrow-right" style="width:17px;height:17px;"></i>
+            </button>
+          </form>
+
+          <!-- Secondary Actions: Direct Chat with Seller -->
+          <div style="display:flex;gap:10px;">
+            <a href="{% url 'messaging:start_chat' item.owner.username %}?item={{ item.id }}" class="bb-btn" style="flex:1.2;font-size:13.5px;padding:11px;color:#008069;border:1.5px solid #008069;background:#F0FAF7;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--radius-md);text-decoration:none;font-weight:700;transition:all 0.15s;">
+              <i data-lucide="message-circle" style="width:18px;height:18px;color:#008069;"></i>
+              <span>Chat with Seller</span>
+            </a>
+
+            {% if user.is_authenticated %}
+              <a href="{% url 'listings:toggle_save' item.slug %}" class="bb-btn bb-btn-outline" style="flex:0.8;font-size:13px;padding:10px;">
+                <i data-lucide="heart" style="width:16px;height:16px;{% if is_saved %}fill:var(--color-accent-terracotta);color:var(--color-accent-terracotta);{% endif %}"></i>
+                <span>{% if is_saved %}Saved{% else %}Save{% endif %}</span>
+              </a>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <!-- Trust & Security Box (Matching Reference Image) -->
+        <div style="margin-top:24px;padding:16px;background:var(--color-sage-light);border-radius:var(--radius-md);display:flex;align-items:center;gap:12px;">
+          <div style="width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i data-lucide="shield-check" style="width:20px;height:20px;color:var(--color-success);"></i>
+          </div>
+          <div>
+            <div style="font-size:13.5px;font-weight:700;color:var(--color-primary);">Secure & Trusted Owner</div>
+            <div style="font-size:12px;color:var(--color-text-secondary);">
+              {{ item.owner.display_name }} has a <strong>{{ item.owner.trust_score }}% TrustScore</strong> with 100% on-time returns.
+            </div>
+          </div>
+        </div>
+
+        <!-- Owner Profile Summary -->
+        <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="{{ item.owner.avatar_url }}" alt="{{ item.owner.display_name }}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            <div>
+              <div style="font-size:14px;font-weight:700;">{{ item.owner.display_name }}</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);">Member since {{ item.owner.date_joined|date:"M Y" }}</div>
+            </div>
+          </div>
+          <a href="{% url 'accounts:public_profile' item.owner.username %}" style="font-size:12.5px;color:var(--color-primary);font-weight:700;">
+            Profile &rarr;
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Similar Items Section -->
+  {% if similar_items %}
+    <div style="margin-top:64px;">
+      <h2 style="font-size:24px;color:var(--color-primary);margin-bottom:20px;">Similar Items in {{ item.category.name }}</h2>
+      <div class="bb-items-grid">
+        {% for sim in similar_items %}
+          <div class="bb-card">
+            <div class="bb-card-img-wrap">
+              <img src="{{ sim.primary_image_url }}" alt="{{ sim.title }}" class="bb-card-img">
+              <span class="bb-card-badge-top">★ {{ sim.average_rating }}</span>
+            </div>
+            <div class="bb-card-body">
+              <h3 class="bb-card-title">{{ sim.title }}</h3>
+              <div class="bb-card-meta">{{ sim.category.name }} • {{ sim.distance_km }} km</div>
+              <div class="bb-card-price-row">
+                <span class="bb-card-price">{{ sim.display_price }}</span>
+                <span class="bb-status-pill bb-status-available">Available</span>
+              </div>
+              <div class="bb-card-footer">
+                <a href="{% url 'listings:detail' sim.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="width:100%;">View Details &rarr;</a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

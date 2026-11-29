@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact & Support - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:680px;padding:56px 24px;">
+
+  <div style="text-align:center;margin-bottom:36px;">
+    <h1 style="font-size:32px;color:var(--color-primary);margin-bottom:8px;">Get in Touch</h1>
+    <p style="color:var(--color-text-secondary);font-size:15px;">
+      Have a question about item sharing, college community onboarding, or a dispute?
+    </p>
+  </div>
+
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    <form method="post" action="#">
+      {% csrf_token %}
+      <div class="bb-form-group">
+        <label class="bb-form-label">Your Name</label>
+        <input type="text" class="bb-form-control" placeholder="Full name" value="{% if user.is_authenticated %}{{ user.display_name }}{% endif %}" required>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Email Address</label>
+        <input type="email" class="bb-form-control" placeholder="Email" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" required>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Topic</label>
+        <select class="bb-form-control">
+          <option>General Support & Question</option>
+          <option>College / Campus Community Launch</option>
+          <option>Borrowing Dispute or Damage Report</option>
+          <option>Feedback & Feature Suggestions</option>
+        </select>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Message</label>
+        <textarea class="bb-form-control" rows="4" placeholder="How can our community team help you?" required></textarea>
+      </div>
+
+      <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;padding:12px;margin-top:12px;" onclick="alert('Thank you! Your message has been received by the BorrowBuddy team.');return false;">
+        Send Message
+      </button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

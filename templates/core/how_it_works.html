@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}How BorrowBuddy Works - Don't Buy It. Borrow It.{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:960px;padding:56px 24px;">
+
+  <div style="text-align:center;margin-bottom:48px;">
+    <span class="bb-status-pill bb-status-available" style="margin-bottom:12px;">Simple, Transparent & Secure</span>
+    <h1 style="font-size:40px;color:var(--color-primary);margin-bottom:12px;">How BorrowBuddy Works</h1>
+    <p style="color:var(--color-text-secondary);font-size:17px;max-width:580px;margin:0 auto;">
+      A peer-to-peer resource sharing platform built on community trust, verified handovers, and sustainable living.
+    </p>
+  </div>
+
+  <!-- 3 Steps Detailed -->
+  <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:24px;margin-bottom:56px;">
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-subtle);">
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;margin-bottom:18px;">1</div>
+      <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">1. Discover</h3>
+      <p style="font-size:14.5px;color:var(--color-text-secondary);line-height:1.6;">
+        Search for electronics, scientific calculators, textbooks, drills, or camera lenses available right around your college campus or neighbourhood.
+      </p>
+    </div>
+
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-subtle);">
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;margin-bottom:18px;">2</div>
+      <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">2. Request & Book</h3>
+      <p style="font-size:14.5px;color:var(--color-text-secondary);line-height:1.6;">
+        Select your start and return dates. The system prevents double-bookings. The owner accepts your request and coordinates the meeting point.
+      </p>
+    </div>
+
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-subtle);">
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;margin-bottom:18px;">3</div>
+      <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">3. QR Handover & Return</h3>
+      <p style="font-size:14.5px;color:var(--color-text-secondary);line-height:1.6;">
+        Verify the item condition using our unique QR code protocol. Return promptly on the agreed date to maintain a stellar TrustScore!
+      </p>
+    </div>
+  </div>
+
+  <!-- TrustScore & QR Explanations -->
+  <div id="trustscore" style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;margin-bottom:32px;box-shadow:var(--shadow-card);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+      <i data-lucide="shield-check" style="width:28px;height:28px;color:var(--color-success);"></i>
+      <h2 style="font-size:24px;color:var(--color-primary);">Transparent TrustScore System</h2>
+    </div>
+    <p style="font-size:15px;color:var(--color-text-primary);line-height:1.7;">
+      Every member holds a dynamic TrustScore calculated from genuine completed transactions, on-time returns, verified email/phone, and authentic peer reviews. Trust cannot be bought—it must be earned through reliable peer stewardship.
+    </p>
+  </div>
+
+  <div id="qr-handover" style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+      <i data-lucide="qr-code" style="width:28px;height:28px;color:var(--color-primary);"></i>
+      <h2 style="font-size:24px;color:var(--color-primary);">QR Handover & Return Protocol</h2>
+    </div>
+    <p style="font-size:15px;color:var(--color-text-primary);line-height:1.7;">
+      Every confirmed booking creates an encrypted, transaction-bound QR token. The owner displays the code upon handover, verifying recipient identity and condition before logging the item into its permanent digital Borrow Passport.
+    </p>
+  </div>
+
+</div>
+{% endblock %}

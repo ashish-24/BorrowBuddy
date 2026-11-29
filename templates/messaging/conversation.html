@@ -1,0 +1,537 @@
+{% extends 'dashboard_base.html' %}
+{% load static humanize %}
+
+{% block title %}Chat with {{ other_user.display_name }} - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <a href="{% url 'messaging:inbox' %}" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:6px 10px;" title="All Chats">
+      <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+      <span>Chats</span>
+    </a>
+    <h1 style="font-size:22px;color:var(--color-primary);margin:0;font-family:var(--font-heading);">
+      Direct Messenger
+    </h1>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px;">
+    {% if item %}
+      <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" target="_blank">
+        <i data-lucide="external-link" style="width:14px;height:14px;"></i>
+        <span>View Item</span>
+      </a>
+    {% endif %}
+    <a href="{% url 'accounts:public_profile' other_user.username %}" class="bb-btn bb-btn-outline bb-btn-sm" target="_blank">
+      <i data-lucide="user" style="width:14px;height:14px;"></i>
+      <span>{{ other_user.first_name|default:other_user.username }}'s Profile</span>
+    </a>
+  </div>
+</div>
+
+<!-- WhatsApp Messenger 2-Panel Layout -->
+<div class="bb-chat-layout">
+  
+  <!-- LEFT PANEL: Conversations Sidebar -->
+  <div class="bb-chat-list">
+    <div class="bb-chat-list-header">
+      <input type="text" id="conv_search_input" placeholder="Search or start new chat" class="bb-chat-search">
+    </div>
+
+    <div class="bb-chat-list-items" id="conv_list_container">
+      {% for conv in conversations %}
+        {% with other=conv.other_party %}
+          <a href="{% url 'messaging:conversation' conv.id %}" class="bb-chat-item {% if conv.id == conversation.id %}active{% endif %}">
+            <div class="bb-chat-avatar-wrapper">
+              <img src="{{ other.avatar_url }}" alt="{{ other.display_name }}">
+              <span class="bb-chat-online-dot"></span>
+            </div>
+            
+            <div class="bb-chat-item-content">
+              <div class="bb-chat-item-header">
+                <span class="bb-chat-item-name">{{ other.display_name }}</span>
+                <span class="bb-chat-item-time">{{ conv.updated_at|date:"M d" }}</span>
+              </div>
+
+              {% if conv.item %}
+                <div class="bb-chat-item-itemtag">
+                  {{ conv.item.title|truncatechars:24 }}
+                </div>
+              {% endif %}
+
+              <div class="bb-chat-item-preview">
+                {{ conv.latest_message.content|default:"Tap to open chat"|truncatechars:28 }}
+              </div>
+            </div>
+          </a>
+        {% endwith %}
+      {% empty %}
+        <div class="bb-chat-no-msg" style="padding:28px 16px;">
+          No conversations yet.
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: WhatsApp Chat Window -->
+  <div class="bb-chat-window">
+    
+    <!-- WhatsApp Header -->
+    <div class="bb-wa-header">
+      <div class="bb-wa-header-left">
+        <div class="bb-chat-avatar-wrapper" style="width:40px;height:40px;">
+          <img src="{{ other_user.avatar_url }}" alt="{{ other_user.display_name }}" class="bb-wa-header-avatar">
+          <span class="bb-chat-online-dot" id="wa-header-online-dot" style="{% if not other_online %}display:none;{% endif %}"></span>
+        </div>
+        <div>
+          <div class="bb-wa-header-name">
+            <span>{{ other_user.display_name }}</span>
+            <span style="font-size:11px;background:#e9edef;color:#54656f;padding:1px 6px;border-radius:10px;font-weight:500;">
+              ★ {{ other_user.trust_score }}%
+            </span>
+          </div>
+          <div id="wa-presence-text">
+            {% if other_online %}
+              <span class="bb-wa-online-status">● online</span>
+            {% else %}
+              <span class="bb-wa-offline-status">{{ other_user.general_location|default:"Peer Member" }} · Active</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Item Pin Pill & Actions -->
+      <div class="bb-wa-header-actions">
+        {% if item %}
+          <a href="{% url 'listings:detail' item.slug %}" class="bb-wa-item-pill" target="_blank" title="View Listing">
+            <img src="{{ item.primary_image_url }}" alt="{{ item.title }}">
+            <div>
+              <span class="bb-wa-item-pill-title">{{ item.title|truncatechars:18 }}</span>
+              <span class="bb-wa-item-pill-price">{{ item.display_price }}</span>
+            </div>
+            <i data-lucide="chevron-right" style="width:13px;height:13px;opacity:0.6;"></i>
+          </a>
+        {% endif %}
+
+        {% if borrow_req %}
+          {% if borrow_req.status == 'pending' and user == item.owner %}
+            <a href="{% url 'borrowing:request_action' borrow_req.id 'accept' %}?next={{ request.path }}" class="bb-btn-pill-action accept">✓ Accept</a>
+            <a href="{% url 'borrowing:request_action' borrow_req.id 'reject' %}?next={{ request.path }}" class="bb-btn-pill-action decline">✕ Decline</a>
+          {% elif borrow_req.status in 'accepted,ready_for_pickup,borrowed' and handover_qr %}
+            <button type="button" id="btn_open_qr_modal" class="bb-btn-pill-action qr" title="Handover QR Code">
+              <i data-lucide="qr-code" style="width:13px;height:13px;"></i>
+              <span>QR Code</span>
+            </button>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- WhatsApp Messages Flow Area -->
+    <div class="bb-wa-messages-area" id="chat-messages-container">
+      <div class="bb-wa-date-pill">
+        <span>Today</span>
+      </div>
+
+      {% for msg in chat_messages %}
+        <div class="wa-msg-row {% if msg.sender == user %}outgoing{% else %}incoming{% endif %}" data-msg-id="{{ msg.id }}">
+          <div class="wa-bubble {% if msg.sender == user %}outgoing{% else %}incoming{% endif %}">
+            
+            {% if msg.attachment %}
+              <div class="chat-msg-attachment">
+                <img src="{{ msg.attachment.url }}" alt="Attachment" class="chat-attachment-img">
+              </div>
+            {% endif %}
+
+            <div class="wa-msg-content">{{ msg.content }}</div>
+
+            <div class="wa-msg-footer">
+              <span>{{ msg.created_at|date:"h:i A" }}</span>
+              {% if msg.sender == user %}
+                <span class="wa-double-check">✓✓</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div id="no-messages-placeholder" class="bb-chat-no-msg">
+          <div class="bb-chat-no-msg-icon">
+            <i data-lucide="message-circle" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 style="font-size:15px;color:#111b21;margin:0 0 4px;font-weight:600;">Message with {{ other_user.display_name }}</h4>
+          <p style="font-size:13px;margin:0;color:#667781;">Say hello, ask about availability, or coordinate meetup details.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Quick Preset Chips / Fast WhatsApp Emojis -->
+    <div class="wa-quick-tray">
+      <button type="button" class="wa-quick-emoji chat-preset-chip" data-msg="👋 Hi! Is this available to borrow?">👋 Available?</button>
+      <button type="button" class="wa-quick-emoji chat-preset-chip" data-msg="📍 Can we meet at Central Library entrance?">📍 Central Library</button>
+      <button type="button" class="wa-quick-emoji chat-preset-chip" data-msg="📍 Can we meet at Hostel Block 4?">📍 Hostel Block</button>
+      <button type="button" class="wa-quick-emoji chat-preset-chip" data-msg="⏰ Are you free for handover today?">⏰ Free today?</button>
+      <button type="button" class="wa-quick-emoji chat-preset-chip" data-msg="🔌 Are original cables and accessories included?">🔌 Accessories?</button>
+      <button type="button" class="wa-quick-emoji chat-preset-chip" data-msg="🤝 Everything looks good! Ready to meet.">🤝 Ready to meet</button>
+    </div>
+
+    <!-- Image Attachment Preview (Hidden unless file chosen) -->
+    <div id="attach-preview-bar" class="bb-chat-attach-preview" style="display:none;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img id="attach-preview-img" src="" alt="Preview">
+        <span id="attach-preview-name" style="font-size:12px;font-weight:600;color:#111b21;"></span>
+      </div>
+      <button type="button" id="attach-cancel-btn">&times;</button>
+    </div>
+
+    <!-- WhatsApp Bottom Input Bar -->
+    <form id="ajax-chat-form" class="bb-wa-input-container" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      
+      <!-- Quick Smileys Toggle -->
+      <button type="button" id="wa-emoji-btn" class="wa-icon-btn" title="Quick Emojis">
+        <i data-lucide="smile" style="width:20px;height:20px;"></i>
+      </button>
+
+      <!-- Paperclip File Button -->
+      <label class="wa-icon-btn" title="Attach Photo" style="cursor:pointer;margin:0;">
+        <i data-lucide="paperclip" style="width:20px;height:20px;"></i>
+        <input type="file" id="chat-file-input" name="attachment" accept="image/*" style="display:none;">
+      </label>
+
+      <!-- Text Input -->
+      <input type="text" id="chat-text-input" name="content" placeholder="Type a message" class="wa-text-input" autocomplete="off" required>
+
+      <!-- WhatsApp Circular Green Send Button -->
+      <button type="submit" id="chat-send-btn" class="wa-send-btn" title="Send message">
+        <i data-lucide="send" style="width:16px;height:16px;"></i>
+      </button>
+    </form>
+
+  </div>
+</div>
+
+<!-- Handover QR Code Modal -->
+<div id="handover_qr_modal" class="bb-lightbox-modal">
+  <div style="background:#fff;border-radius:var(--radius-xl);padding:24px;max-width:380px;width:90%;text-align:center;position:relative;box-shadow:var(--shadow-card);">
+    <button type="button" id="close_qr_modal_btn" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:22px;color:var(--color-text-secondary);cursor:pointer;">&times;</button>
+    
+    <div style="width:44px;height:44px;border-radius:50%;background:#e9edef;color:#008069;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">
+      <i data-lucide="shield-check" style="width:22px;height:22px;color:#25d366;"></i>
+    </div>
+    
+    <h3 style="font-size:17px;color:#111b21;margin-bottom:4px;">Handover Verification</h3>
+    <p style="font-size:12px;color:#667781;margin:0 0 14px;">
+      Present this QR code during physical meetup with <strong>{{ other_user.display_name }}</strong> to verify handover.
+    </p>
+
+    {% if handover_qr %}
+      <div style="display:inline-block;padding:10px;background:#fff;border:1px solid #d1d7db;border-radius:8px;margin-bottom:12px;">
+        <img src="data:image/png;base64,{{ handover_qr }}" alt="Handover QR" style="width:180px;height:180px;display:block;">
+      </div>
+    {% endif %}
+
+    {% if borrow_req %}
+      <div style="background:#f0f2f5;padding:8px 12px;border-radius:6px;border:1px solid #e9edef;margin-bottom:14px;">
+        <div style="font-size:10px;color:#667781;text-transform:uppercase;font-weight:700;">Passcode</div>
+        <code style="font-size:14px;color:#008069;font-weight:800;letter-spacing:1px;">{{ borrow_req.handover_code }}</code>
+      </div>
+
+      <a href="{% url 'borrowing:request_detail' borrow_req.id %}" class="bb-btn bb-btn-outline bb-btn-sm" style="width:100%;text-align:center;font-size:12px;">
+        Open Full Request Details &rarr;
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Image Lightbox Modal -->
+<div id="image_lightbox_modal" class="bb-lightbox-modal">
+  <div class="bb-lightbox-content" style="position:relative;">
+    <button type="button" id="close_lightbox_btn" style="position:absolute;top:10px;right:14px;background:rgba(0,0,0,0.6);border:none;color:#fff;font-size:24px;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
+    <img id="lightbox_img" src="" alt="Enlarged photo">
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const convId = {{ conversation.id }};
+  const chatArea = document.getElementById('chat-messages-container');
+  const chatForm = document.getElementById('ajax-chat-form');
+  const textInput = document.getElementById('chat-text-input');
+  const fileInput = document.getElementById('chat-file-input');
+  const previewBar = document.getElementById('attach-preview-bar');
+  const previewImg = document.getElementById('attach-preview-img');
+  const previewName = document.getElementById('attach-preview-name');
+  const cancelAttachBtn = document.getElementById('attach-cancel-btn');
+  const sendBtn = document.getElementById('chat-send-btn');
+  const noMsgPlaceholder = document.getElementById('no-messages-placeholder');
+  const presenceText = document.getElementById('wa-presence-text');
+  const onlineDot = document.getElementById('wa-header-online-dot');
+  const emojiBtn = document.getElementById('wa-emoji-btn');
+
+  // Synthesized subtle sound effect for outgoing & incoming messages
+  function playMessageSound(isIncoming = false) {
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isIncoming ? 587.33 : 440, audioCtx.currentTime); // D5 or A4
+      osc.frequency.exponentialRampToValueAtTime(isIncoming ? 880 : 659.25, audioCtx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+    } catch (e) {
+      // AudioContext policy silently ignore
+    }
+  }
+
+  // Scroll to bottom
+  function scrollToBottom() {
+    if (chatArea) {
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+  }
+  scrollToBottom();
+
+  // Quick Emoji Button
+  if (emojiBtn && textInput) {
+    const emojis = ['😊', '👍', '👋', '🤝', '📍', '⏰', '📸', '⚡', '❤️'];
+    let emojiIdx = 0;
+    emojiBtn.addEventListener('click', () => {
+      textInput.value += (textInput.value ? ' ' : '') + emojis[emojiIdx % emojis.length];
+      emojiIdx++;
+      textInput.focus();
+    });
+  }
+
+  // Preset Chips
+  document.querySelectorAll('.chat-preset-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      if (textInput) {
+        textInput.value = chip.dataset.msg;
+        textInput.focus();
+      }
+    });
+  });
+
+  // Attachment Preview
+  if (fileInput) {
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (file) {
+        previewName.textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          previewImg.src = e.target.result;
+          previewBar.style.display = 'flex';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  if (cancelAttachBtn && fileInput) {
+    cancelAttachBtn.addEventListener('click', () => {
+      fileInput.value = '';
+      previewBar.style.display = 'none';
+    });
+  }
+
+  // QR Modal
+  const openQrBtn = document.getElementById('btn_open_qr_modal');
+  const qrModal = document.getElementById('handover_qr_modal');
+  const closeQrBtn = document.getElementById('close_qr_modal_btn');
+  if (openQrBtn && qrModal) {
+    openQrBtn.addEventListener('click', () => qrModal.classList.add('active'));
+  }
+  if (closeQrBtn && qrModal) {
+    closeQrBtn.addEventListener('click', () => qrModal.classList.remove('active'));
+  }
+  if (qrModal) {
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.remove('active');
+    });
+  }
+
+  // Lightbox
+  const lightboxModal = document.getElementById('image_lightbox_modal');
+  const lightboxImg = document.getElementById('lightbox_img');
+  const closeLightboxBtn = document.getElementById('close_lightbox_btn');
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.classList.contains('chat-attachment-img')) {
+      if (lightboxModal && lightboxImg) {
+        lightboxImg.src = e.target.src;
+        lightboxModal.classList.add('active');
+      }
+    }
+  });
+  if (closeLightboxBtn && lightboxModal) {
+    closeLightboxBtn.addEventListener('click', () => lightboxModal.classList.remove('active'));
+  }
+  if (lightboxModal) {
+    lightboxModal.addEventListener('click', (e) => {
+      if (e.target === lightboxModal) lightboxModal.classList.remove('active');
+    });
+  }
+
+  // Get highest message ID
+  function getLastMessageId() {
+    const rows = document.querySelectorAll('.wa-msg-row');
+    if (rows.length === 0) return 0;
+    const lastRow = rows[rows.length - 1];
+    return parseInt(lastRow.dataset.msgId || '0');
+  }
+
+  // Append a message bubble to WhatsApp chat stream
+  function appendMessageBubble(msg) {
+    if (noMsgPlaceholder) noMsgPlaceholder.remove();
+
+    const row = document.createElement('div');
+    row.className = 'wa-msg-row ' + (msg.is_outgoing ? 'outgoing' : 'incoming');
+    row.dataset.msgId = msg.id;
+
+    let attachmentHtml = '';
+    if (msg.attachment_url) {
+      attachmentHtml = `
+        <div class="chat-msg-attachment">
+          <img src="${msg.attachment_url}" class="chat-attachment-img" alt="Attachment">
+        </div>
+      `;
+    }
+
+    const bubbleClass = msg.is_outgoing ? 'outgoing' : 'incoming';
+    const checkmarkHtml = msg.is_outgoing ? '<span class="wa-double-check">✓✓</span>' : '';
+
+    row.innerHTML = `
+      <div class="wa-bubble ${bubbleClass}">
+        ${attachmentHtml}
+        <div class="wa-msg-content">${escapeHtml(msg.content)}</div>
+        <div class="wa-msg-footer">
+          <span>${msg.created_at}</span>
+          ${checkmarkHtml}
+        </div>
+      </div>
+    `;
+
+    chatArea.appendChild(row);
+    scrollToBottom();
+    playMessageSound(!msg.is_outgoing);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Handle AJAX Form Submission (Enter to send)
+  if (chatForm) {
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const content = textInput.value.trim();
+      const file = fileInput ? fileInput.files[0] : null;
+      if (!content && !file) return;
+
+      const formData = new FormData();
+      formData.append('content', content);
+      if (file) formData.append('attachment', file);
+
+      sendBtn.disabled = true;
+      textInput.value = '';
+      if (fileInput) fileInput.value = '';
+      if (previewBar) previewBar.style.display = 'none';
+
+      try {
+        const res = await fetch(`/messages/${convId}/send/`, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          body: formData
+        });
+        const data = await res.json();
+        if (data.status === 'sent' && data.message) {
+          appendMessageBubble(data.message);
+        }
+      } catch (err) {
+        console.error('Send error:', err);
+      } finally {
+        sendBtn.disabled = false;
+        textInput.focus();
+      }
+    });
+
+    // Enter key submits (Shift+Enter for newline)
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.dispatchEvent(new Event('submit'));
+      }
+    });
+  }
+
+  // Real-time Fast Polling every 1.5 seconds for instant chat and online status
+  setInterval(async () => {
+    const lastId = getLastMessageId();
+    try {
+      const res = await fetch(`/messages/${convId}/poll/?since_id=${lastId}`);
+      const data = await res.json();
+      
+      // Update online status in real-time
+      if (data.other_online !== undefined) {
+        if (data.other_online) {
+          if (presenceText) presenceText.innerHTML = '<span class="bb-wa-online-status">● online</span>';
+          if (onlineDot) onlineDot.style.display = 'block';
+        } else {
+          if (presenceText) presenceText.innerHTML = '<span class="bb-wa-offline-status">{{ other_user.general_location|default:"Peer Member" }} · Active</span>';
+          if (onlineDot) onlineDot.style.display = 'none';
+        }
+      }
+
+      // Append incoming messages
+      if (data.messages && data.messages.length > 0) {
+        data.messages.forEach(msg => {
+          if (!document.querySelector(`.wa-msg-row[data-msg-id="${msg.id}"]`)) {
+            appendMessageBubble(msg);
+          }
+        });
+      }
+    } catch (err) {
+      // background poll silently ignore
+    }
+  }, 1500);
+
+  // Client-side search in conversation list
+  const searchInput = document.getElementById('conv_search_input');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      const val = searchInput.value.toLowerCase().trim();
+      document.querySelectorAll('.bb-chat-item').forEach(item => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(val) ? 'flex' : 'none';
+      });
+    });
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+});
+</script>
+{% endblock %}

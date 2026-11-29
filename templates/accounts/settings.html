@@ -1,0 +1,224 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Account Settings - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="max-width:700px;">
+  <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:6px;">Account Settings</h1>
+  <p style="color:var(--color-text-secondary);font-size:14.5px;margin-bottom:28px;">Manage your privacy preferences, notification settings, and AI key security.</p>
+
+  <!-- Gemini API Key Management -->
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:28px;margin-bottom:24px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--color-sage-light);color:var(--color-primary);display:flex;align-items:center;justify-content:center;">
+          <i data-lucide="key" style="width:20px;height:20px;"></i>
+        </div>
+        <div>
+          <h3 style="font-size:17px;margin:0;">Gemini API Key Configuration</h3>
+          <p style="font-size:12.5px;color:var(--color-text-secondary);margin:2px 0 0;">Stored securely on the backend with AES-level XOR encryption.</p>
+        </div>
+      </div>
+      <span id="settings_key_badge" class="bb-status-pill {% if user.has_gemini_key %}bb-status-available{% else %}bb-status-paused{% endif %}">
+        {% if user.has_gemini_key %}Connected{% else %}Not Configured{% endif %}
+      </span>
+    </div>
+
+    <div style="background:#FAF9F5;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:16px;margin:16px 0;">
+      <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:6px;">Current Status:</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div id="settings_masked_key" style="font-family:monospace;font-size:14px;color:var(--color-primary);font-weight:700;">
+          {% if user.has_gemini_key %}{{ user.gemini_key_masked }}{% else %}No custom key saved (using built-in free engine){% endif %}
+        </div>
+        {% if user.has_gemini_key %}
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="settings_test_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="font-size:12px;padding:6px 12px;">
+              <i data-lucide="activity" style="width:14px;height:14px;"></i>
+              <span>Test Key</span>
+            </button>
+            <button type="button" id="settings_remove_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="font-size:12px;padding:6px 12px;color:var(--color-error);border-color:var(--color-error);">
+              <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+              <span>Remove Key</span>
+            </button>
+          </div>
+        {% endif %}
+      </div>
+      <div id="settings_test_result" style="font-size:12.5px;margin-top:8px;display:none;"></div>
+    </div>
+
+    <!-- Edit / Save Key Form -->
+    <form id="settings_key_form" style="display:flex;flex-direction:column;gap:10px;">
+      <label class="bb-form-label" style="font-size:13px;">{% if user.has_gemini_key %}Replace Gemini API Key{% else %}Add Your Gemini API Key{% endif %}</label>
+      <div style="display:flex;gap:10px;">
+        <input type="password" id="settings_key_input" placeholder="Paste your Google AI Studio key..." class="bb-form-control" style="font-size:13px;flex:1;" required autocomplete="off">
+        <button type="submit" id="settings_save_btn" class="bb-btn bb-btn-primary" style="padding:10px 18px;font-size:13.5px;white-space:nowrap;">
+          <i data-lucide="check" style="width:16px;height:16px;"></i>
+          <span>Save &amp; Verify</span>
+        </button>
+      </div>
+      <small style="color:var(--color-text-muted);font-size:12px;">
+        Get a 100% free Gemini API key with no credit card required at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:var(--color-primary);font-weight:700;">Google AI Studio &rarr;</a>
+      </small>
+      <div id="settings_save_msg" style="font-size:13px;margin-top:6px;display:none;"></div>
+    </form>
+  </div>
+
+  <!-- Notification Preferences -->
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:28px;margin-bottom:24px;">
+    <h3 style="font-size:17px;margin-bottom:16px;">Notification Preferences</h3>
+    
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <label style="display:flex;align-items:center;gap:12px;font-size:14.5px;cursor:pointer;">
+        <input type="checkbox" checked style="accent-color:var(--color-primary);width:17px;height:17px;">
+        <span>Email alerts when someone requests my item</span>
+      </label>
+
+      <label style="display:flex;align-items:center;gap:12px;font-size:14.5px;cursor:pointer;">
+        <input type="checkbox" checked style="accent-color:var(--color-primary);width:17px;height:17px;">
+        <span>Return reminders 24 hours before due date</span>
+      </label>
+
+      <label style="display:flex;align-items:center;gap:12px;font-size:14.5px;cursor:pointer;">
+        <input type="checkbox" checked style="accent-color:var(--color-primary);width:17px;height:17px;">
+        <span>Community announcements and newly shared local items</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Danger Zone -->
+  <div style="background:#FFFBFB;border:1px solid #F5C6CB;border-radius:var(--radius-lg);padding:28px;">
+    <h3 style="font-size:17px;color:var(--color-error);margin-bottom:8px;">Danger Zone</h3>
+    <p style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:16px;">
+      Deleting your account will remove your listings, profile data, and cancel non-active requests.
+    </p>
+
+    <form method="post" onsubmit="return confirm('Are you sure you want to permanently delete your BorrowBuddy account? This cannot be undone.');">
+      {% csrf_token %}
+      <input type="hidden" name="delete_account" value="1">
+      <button type="submit" class="bb-btn bb-btn-outline" style="border-color:var(--color-error);color:var(--color-error);">
+        <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+        <span>Delete Account Permanently</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const saveForm = document.getElementById('settings_key_form');
+  const keyInput = document.getElementById('settings_key_input');
+  const saveBtn = document.getElementById('settings_save_btn');
+  const saveMsg = document.getElementById('settings_save_msg');
+  const testBtn = document.getElementById('settings_test_btn');
+  const testResult = document.getElementById('settings_test_result');
+  const removeBtn = document.getElementById('settings_remove_btn');
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  if (saveForm) {
+    saveForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = keyInput.value.trim();
+      if (!key) return;
+
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<span>Verifying...</span>';
+      saveMsg.style.display = 'none';
+
+      try {
+        const res = await fetch('/ai/key/save/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+          body: JSON.stringify({ action: 'save', gemini_key: key })
+        });
+        const data = await res.json();
+        saveMsg.style.display = 'block';
+
+        if (data.status === 'saved') {
+          saveMsg.style.color = 'var(--color-success)';
+          saveMsg.innerHTML = '<strong>✓ ' + data.message + '</strong>';
+          setTimeout(() => location.reload(), 1200);
+        } else {
+          saveMsg.style.color = 'var(--color-error)';
+          saveMsg.textContent = data.message || 'Key validation failed.';
+        }
+      } catch (err) {
+        saveMsg.style.display = 'block';
+        saveMsg.style.color = 'var(--color-error)';
+        saveMsg.textContent = 'Server connection error.';
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i data-lucide="check" style="width:16px;height:16px;"></i><span>Save &amp; Verify</span>';
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+  }
+
+  if (testBtn) {
+    testBtn.addEventListener('click', async () => {
+      testBtn.disabled = true;
+      testBtn.innerHTML = '<span>Testing...</span>';
+      testResult.style.display = 'none';
+
+      try {
+        const res = await fetch('/ai/key/save/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+          body: JSON.stringify({ action: 'validate', gemini_key: 'saved_key' })
+        });
+        const data = await res.json();
+        testResult.style.display = 'block';
+        if (data.valid) {
+          testResult.style.color = 'var(--color-success)';
+          testResult.textContent = '✓ ' + data.message;
+        } else {
+          testResult.style.color = 'var(--color-error)';
+          testResult.textContent = '✗ ' + data.message;
+        }
+      } catch (err) {
+        testResult.style.display = 'block';
+        testResult.style.color = 'var(--color-error)';
+        testResult.textContent = 'Error testing connection.';
+      } finally {
+        testBtn.disabled = false;
+        testBtn.innerHTML = '<i data-lucide="activity" style="width:14px;height:14px;"></i><span>Test Key</span>';
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+  }
+
+  if (removeBtn) {
+    removeBtn.addEventListener('click', async () => {
+      if (!confirm('Are you sure you want to remove your Gemini API key? BorrowBuddy will switch back to the built-in smart engine.')) return;
+      removeBtn.disabled = true;
+      try {
+        const res = await fetch('/ai/key/save/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+          body: JSON.stringify({ action: 'remove' })
+        });
+        const data = await res.json();
+        alert(data.message || 'Key removed.');
+        location.reload();
+      } catch (err) {
+        alert('Could not remove key.');
+        removeBtn.disabled = false;
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

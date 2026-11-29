@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:760px;padding:48px 24px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+    <div>
+      <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">Notifications</h1>
+      <p style="color:var(--color-text-secondary);font-size:14.5px;">Updates on borrowing requests, messages, handovers, and return deadlines.</p>
+    </div>
+
+    {% if unread_count > 0 %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="mark_all_read" value="1">
+        <button type="submit" class="bb-btn bb-btn-outline bb-btn-sm">
+          Mark All as Read
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      {% for n in notifications %}
+        <a href="{% url 'notifications:mark_read' n.id %}" style="display:flex;align-items:flex-start;gap:16px;background:var(--color-surface-white);border:1px solid {% if not n.is_read %}var(--color-primary){% else %}var(--color-border){% endif %};border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-subtle);transition:all var(--transition-fast);">
+          <div style="width:40px;height:40px;border-radius:50%;background:{% if not n.is_read %}var(--color-sage-light){% else %}#FAF9F5{% endif %};color:var(--color-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            {% if n.notification_type == 'request_new' or n.notification_type == 'request_accepted' %}
+              <i data-lucide="bell" style="width:20px;height:20px;"></i>
+            {% elif n.notification_type == 'message_new' %}
+              <i data-lucide="message-square" style="width:20px;height:20px;"></i>
+            {% elif n.notification_type == 'return_reminder' or n.notification_type == 'return_confirmed' %}
+              <i data-lucide="clock" style="width:20px;height:20px;"></i>
+            {% else %}
+              <i data-lucide="info" style="width:20px;height:20px;"></i>
+            {% endif %}
+          </div>
+
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <strong style="font-size:15px;color:var(--color-text-primary);">{{ n.title }}</strong>
+              <span style="font-size:12px;color:var(--color-text-muted);">{{ n.created_at|timesince }} ago</span>
+            </div>
+            <p style="font-size:14px;color:var(--color-text-secondary);margin:0;">{{ n.message }}</p>
+          </div>
+
+          {% if not n.is_read %}
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-accent-terracotta);margin-top:6px;"></span>
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+      <i data-lucide="bell-off" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+      <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">No notifications yet</h3>
+      <p style="color:var(--color-text-secondary);font-size:14.5px;">You're completely caught up with your peer community.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}BorrowBuddy - Don't Buy It. Borrow It.{% endblock %}
+
+{% block content %}
+<div class="bb-container">
+
+  <!-- =========================================================================
+       HERO SECTION (Matching Reference Design)
+       ========================================================================= -->
+  <section class="bb-hero">
+    <div class="bb-hero-grid">
+      <!-- Left Hero Text & CTA -->
+      <div>
+        <h1 class="bb-hero-title">
+          Why buy something<br>you'll only use <span style="text-decoration:underline;text-decoration-color:var(--color-secondary-sage);">once</span>?
+        </h1>
+        <p class="bb-hero-subtitle">
+          Discover useful things around you. Borrow what you need, share what you own, and make everyday life a little more sustainable.
+        </p>
+
+        <div class="bb-hero-cta">
+          <a href="{% url 'listings:explore' %}" class="bb-btn bb-btn-primary bb-btn-lg">
+            <span>Explore Items</span>
+            <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+          </a>
+          <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-outline bb-btn-lg">
+            Share Something
+          </a>
+        </div>
+
+        <div class="bb-trust-pill">
+          <svg style="width:18px;height:18px;color:var(--color-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+          </svg>
+          <span>Sharing starts with your community. Over 10,000+ students and neighbours connected.</span>
+        </div>
+      </div>
+
+      <!-- Right Hero Photographic Composition -->
+      <div class="bb-hero-visual">
+        <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1000&q=80" alt="BorrowBuddy Peer Resource Sharing" class="bb-hero-img">
+        <div class="bb-hero-badge-overlay">
+          <i data-lucide="check-circle" style="width:18px;height:18px;color:var(--color-secondary-sage);"></i>
+          <span>Borrow • Share • Save Local</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SEARCH BAR PILL (Floating Over Section)
+       ========================================================================= -->
+  <div class="bb-search-wrapper">
+    <form action="{% url 'listings:explore' %}" method="get" class="bb-search-bar">
+      <!-- Search Input -->
+      <div class="bb-search-field">
+        <i data-lucide="search" style="width:19px;height:19px;"></i>
+        <input type="text" name="q" placeholder="What are you looking for? (e.g. calculator, drill, camera)">
+      </div>
+
+      <!-- Location Filter -->
+      <div class="bb-search-field">
+        <i data-lucide="map-pin" style="width:19px;height:19px;"></i>
+        <select name="location">
+          <option value="all">Your Location</option>
+          <option value="LPU Campus">LPU Campus (Hostels & Blocks)</option>
+          <option value="Phagwara">Phagwara Central</option>
+          <option value="Law Gate">Law Gate</option>
+        </select>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="bb-search-field">
+        <i data-lucide="layout-grid" style="width:19px;height:19px;"></i>
+        <select name="category">
+          <option value="">All Categories</option>
+          {% for cat in nav_categories %}
+            <option value="{{ cat.slug }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Button -->
+      <button type="submit" class="bb-btn bb-btn-primary" style="padding:12px 24px;">
+        Find Items
+      </button>
+    </form>
+  </div>
+
+  <!-- =========================================================================
+       POPULAR CATEGORIES
+       ========================================================================= -->
+  <section style="margin-bottom:48px;">
+    <div class="bb-section-header">
+      <h2 class="bb-section-title">Popular Categories</h2>
+      <a href="{% url 'listings:explore' %}" style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--color-primary);font-weight:700;">
+        <span>View All Categories</span>
+        <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+      </a>
+    </div>
+
+    <div class="bb-categories-bar">
+      {% for cat in categories %}
+        <a href="{% url 'listings:explore' %}?category={{ cat.slug }}" class="bb-category-card">
+          <div class="bb-cat-icon">
+            <i data-lucide="{{ cat.icon|default:'package' }}" style="width:28px;height:28px;"></i>
+          </div>
+          <span class="bb-cat-name">{{ cat.name }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       FEATURED ITEMS & HOW IT WORKS SPLIT
+       ========================================================================= -->
+  <section style="margin-bottom:56px;">
+    <div class="bb-section-header">
+      <h2 class="bb-section-title">Featured Items</h2>
+      <a href="{% url 'listings:explore' %}" style="font-size:14px;color:var(--color-primary);font-weight:700;">
+        Explore All &rarr;
+      </a>
+    </div>
+
+    <!-- Layout Grid: 4-5 Featured Items Cards + 1 How It Works Card -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:20px;align-items:stretch;">
+      
+      {% for item in featured_items %}
+        <div class="bb-card">
+          <div class="bb-card-img-wrap">
+            <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" class="bb-card-img">
+            <span class="bb-card-badge-top">
+              ★ {{ item.average_rating }}
+            </span>
+            {% if user.is_authenticated %}
+              <a href="{% url 'listings:toggle_save' item.slug %}" class="bb-card-fav-btn" title="Save">
+                <i data-lucide="heart" style="width:16px;height:16px;"></i>
+              </a>
+            {% endif %}
+          </div>
+          <div class="bb-card-body">
+            <h3 class="bb-card-title">
+              <a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a>
+            </h3>
+            <div class="bb-card-meta">
+              <span>{{ item.category.name }}</span>
+              <span>•</span>
+              <span><i data-lucide="map-pin" style="width:12px;height:12px;display:inline;"></i> {{ item.distance_km }} km</span>
+            </div>
+            <div class="bb-card-price-row">
+              <span class="bb-card-price">{{ item.display_price }}</span>
+              <span class="bb-status-pill bb-status-available">Available</span>
+            </div>
+            <div class="bb-card-footer">
+              <div class="bb-card-owner">
+                <img src="{{ item.owner.avatar_url }}" alt="{{ item.owner.display_name }}" class="bb-owner-avatar">
+                <span style="max-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.owner.display_name }}</span>
+              </div>
+              <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="padding:6px 14px;font-size:12.5px;">
+                View Details
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+
+      <!-- "How It Works?" Card integrated seamlessly into the grid (Matching Image 1 & 2) -->
+      <div style="background:linear-gradient(135deg, #FAF9F5 0%, #EBF0E9 100%);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:24px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow-subtle);">
+        <div>
+          <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            <span>How It Works?</span>
+          </h3>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;gap:12px;">
+              <span style="width:26px;height:26px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">1</span>
+              <div>
+                <strong style="font-size:14px;color:var(--color-primary);">Discover</strong>
+                <p style="font-size:12px;color:var(--color-text-secondary);margin:0;">Find useful things available around you.</p>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+              <span style="width:26px;height:26px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">2</span>
+              <div>
+                <strong style="font-size:14px;color:var(--color-primary);">Request</strong>
+                <p style="font-size:12px;color:var(--color-text-secondary);margin:0;">Choose dates and send a borrowing request.</p>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+              <span style="width:26px;height:26px;border-radius:50%;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">3</span>
+              <div>
+                <strong style="font-size:14px;color:var(--color-primary);">Share</strong>
+                <p style="font-size:12px;color:var(--color-text-secondary);margin:0;">Collect item via QR, use it and return responsibly.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a href="{% url 'core:how_it_works' %}" class="bb-btn bb-btn-outline bb-btn-sm" style="margin-top:20px;background:#fff;width:100%;">
+          Learn More &rarr;
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       COMMUNITY BANNER & IMPACT SECTION (Exact match to Mockup!)
+       ========================================================================= -->
+  <section style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-bottom:56px;align-items:stretch;">
+    
+    <!-- Community Banner -->
+    <div style="background:linear-gradient(135deg, #244B3C 0%, #173328 100%);border-radius:var(--radius-xl);padding:36px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;box-shadow:var(--shadow-card);">
+      <div>
+        <h3 style="font-size:28px;color:#fff;margin-bottom:8px;">Your neighbourhood<br>has more to offer.</h3>
+        <p style="font-size:14.5px;color:var(--color-secondary-sage);max-width:360px;">
+          Join or create a community circle and share resources with peers right on your campus or floor.
+        </p>
+      </div>
+
+      <div style="margin-top:24px;">
+        <a href="{% url 'communities:list' %}" class="bb-btn bb-btn-primary" style="background:#fff;color:var(--color-primary);">
+          <span>Explore Communities</span>
+          <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Live Impact Card -->
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+          <h3 style="font-size:19px;color:var(--color-primary);font-weight:700;">Our Impact Together</h3>
+          <span style="font-size:12px;color:var(--color-success);font-weight:700;display:flex;align-items:center;gap:4px;">
+            <i data-lucide="activity" style="width:14px;height:14px;"></i> Live Data
+          </span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div style="border-right:1px solid var(--color-border);padding-right:12px;">
+            <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
+              {{ metrics.items_shared }}+
+            </div>
+            <div style="font-size:12.5px;color:var(--color-text-secondary);">Items Shared</div>
+          </div>
+          <div>
+            <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
+              {{ metrics.successful_borrowings }}+
+            </div>
+            <div style="font-size:12.5px;color:var(--color-text-secondary);">Successful Borrowings</div>
+          </div>
+          <div style="border-right:1px solid var(--color-border);padding-right:12px;padding-top:14px;border-top:1px solid var(--color-border);">
+            <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
+              ₹{{ metrics.money_saved|intcomma }}+
+            </div>
+            <div style="font-size:12.5px;color:var(--color-text-secondary);">Money Saved</div>
+          </div>
+          <div style="padding-top:14px;border-top:1px solid var(--color-border);">
+            <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
+              {{ metrics.members }}+
+            </div>
+            <div style="font-size:12.5px;color:var(--color-text-secondary);">Community Members</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--color-border);display:flex;align-items:center;gap:12px;">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" style="width:38px;height:38px;border-radius:50%;object-fit:cover;">
+        <div>
+          <p style="font-size:12.5px;color:var(--color-text-primary);margin:0;font-style:italic;">
+            "BorrowBuddy saved me ₹15,000 on camera rentals for my final year media project!"
+          </p>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">
+            <strong>Priya Sharma</strong> · College Student (Demo Testimonial)
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- =========================================================================
+       FINAL CALL TO ACTION
+       ========================================================================= -->
+  <section style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:56px 32px;text-align:center;margin-bottom:64px;box-shadow:var(--shadow-subtle);">
+    <h2 style="font-size:32px;color:var(--color-primary);margin-bottom:10px;">
+      Something you own could help someone today.
+    </h2>
+    <p style="font-size:16px;color:var(--color-text-secondary);max-width:520px;margin:0 auto 28px;">
+      Got books, tools, electronics, or games you don't use every day? Put them to good use in your local community.
+    </p>
+    <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-terracotta bb-btn-lg">
+      <i data-lucide="plus-circle" style="width:18px;height:18px;"></i>
+      <span>List Your First Item</span>
+    </a>
+  </section>
+
+</div>
+{% endblock %}

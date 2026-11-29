@@ -1,0 +1,62 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}My Borrowings - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:28px;">
+  <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">My Borrowings</h1>
+  <p style="color:var(--color-text-secondary);font-size:14.5px;">Track your current active items, past borrowings, and pending requests.</p>
+</div>
+
+{% if borrowings %}
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    {% for b in borrowings %}
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:20px;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:var(--shadow-subtle);">
+        <div style="display:flex;align-items:center;gap:18px;">
+          <img src="{{ b.item.primary_image_url }}" alt="{{ b.item.title }}" style="width:72px;height:72px;border-radius:var(--radius-md);object-fit:cover;">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+              <span class="bb-status-pill {% if b.status == 'returned' %}bb-status-available{% elif b.status == 'pending' %}bb-status-borrowed{% else %}bb-status-available{% endif %}">
+                {{ b.get_status_display }}
+              </span>
+              <span style="font-size:12px;color:var(--color-text-muted);">Request #{{ b.id }}</span>
+            </div>
+            <h3 style="font-size:18px;margin-bottom:4px;">
+              <a href="{% url 'borrowing:request_detail' b.id %}">{{ b.item.title }}</a>
+            </h3>
+            <div style="font-size:13px;color:var(--color-text-secondary);display:flex;align-items:center;gap:14px;">
+              <span>Period: <strong>{{ b.start_date|date:"d M" }} - {{ b.end_date|date:"d M Y" }}</strong></span>
+              <span>•</span>
+              <span>Owner: <strong>{{ b.item.owner.display_name }}</strong></span>
+              <span>•</span>
+              <span>Total: <strong>{% if b.total_price == 0 %}Free{% else %}₹{{ b.total_price }}{% endif %}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <a href="{% url 'borrowing:request_detail' b.id %}" class="bb-btn bb-btn-outline bb-btn-sm">
+            <i data-lucide="qr-code" style="width:16px;height:16px;"></i>
+            <span>View & QR</span>
+          </a>
+          {% if b.status == 'returned' %}
+            <a href="{% url 'reviews:leave_review' b.id %}" class="bb-btn bb-btn-terracotta bb-btn-sm">
+              <i data-lucide="star" style="width:15px;height:15px;"></i>
+              <span>Review</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+    <i data-lucide="clock" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+    <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">No borrowing records yet</h3>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;max-width:440px;margin:0 auto 20px;">
+      Discover useful gear, cameras, books, and tools available from people around you!
+    </p>
+    <a href="{% url 'listings:explore' %}" class="bb-btn bb-btn-primary">Explore Available Items</a>
+  </div>
+{% endif %}
+{% endblock %}

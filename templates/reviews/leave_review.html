@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Leave a Review - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:620px;padding:56px 24px;">
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    
+    <div style="text-align:center;margin-bottom:28px;">
+      <div style="width:56px;height:56px;border-radius:50%;background:var(--color-sage-light);color:var(--color-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+        <i data-lucide="star" style="width:28px;height:28px;"></i>
+      </div>
+      <h2 style="font-size:26px;color:var(--color-primary);margin-bottom:6px;">Rate Your Experience</h2>
+      <p style="color:var(--color-text-secondary);font-size:14.5px;">
+        Review <strong>{{ reviewee.display_name }}</strong> for borrowing <strong>{{ req.item.title }}</strong>.
+      </p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="bb-form-group" style="text-align:center;margin-bottom:24px;">
+        <label class="bb-form-label" style="margin-bottom:12px;">Overall Rating</label>
+        <div style="display:flex;justify-content:center;gap:12px;font-size:28px;">
+          <label style="cursor:pointer;">
+            <input type="radio" name="rating" value="1" style="accent-color:var(--color-accent-terracotta);"> 1★
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="rating" value="2" style="accent-color:var(--color-accent-terracotta);"> 2★
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="rating" value="3" style="accent-color:var(--color-accent-terracotta);"> 3★
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="rating" value="4" style="accent-color:var(--color-accent-terracotta);"> 4★
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="rating" value="5" checked style="accent-color:var(--color-accent-terracotta);"> 5★
+          </label>
+        </div>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Written Feedback</label>
+        <textarea name="comment" class="bb-form-control" rows="4" placeholder="How was the communication, item condition, and handover promptness?" required></textarea>
+      </div>
+
+      <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;padding:13px;font-size:15px;margin-top:12px;">
+        <span>Submit Review & Update TrustScore</span>
+        <i data-lucide="arrow-right" style="width:17px;height:17px;"></i>
+      </button>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

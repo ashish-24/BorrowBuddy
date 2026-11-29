@@ -1,0 +1,73 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}My Listings - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+  <div>
+    <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">My Listed Items</h1>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;">Manage availability, edit details, and monitor requests for items you share.</p>
+  </div>
+  <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-terracotta">
+    <i data-lucide="plus-circle" style="width:17px;height:17px;"></i>
+    <span>List New Item</span>
+  </a>
+</div>
+
+{% if items %}
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    {% for item in items %}
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:20px;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:var(--shadow-subtle);">
+        <div style="display:flex;align-items:center;gap:18px;">
+          <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" style="width:80px;height:80px;border-radius:var(--radius-md);object-fit:cover;">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+              <span class="bb-status-pill {% if item.is_paused %}bb-status-borrowed{% else %}bb-status-available{% endif %}">
+                {% if item.is_paused %}Paused{% else %}Active & Available{% endif %}
+              </span>
+              <span style="font-size:12px;color:var(--color-text-muted);">{{ item.category.name }}</span>
+            </div>
+            <h3 style="font-size:18px;margin-bottom:4px;">
+              <a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a>
+            </h3>
+            <div style="font-size:13px;color:var(--color-text-secondary);display:flex;align-items:center;gap:14px;">
+              <span><strong>{{ item.display_price }}</strong></span>
+              <span>•</span>
+              <span>{{ item.views_count }} views</span>
+              <span>•</span>
+              <span>{{ item.borrow_requests.count }} total requests</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" title="Preview">
+            <i data-lucide="eye" style="width:16px;height:16px;"></i>
+          </a>
+          <a href="{% url 'listings:edit' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm">
+            <i data-lucide="edit-2" style="width:16px;height:16px;"></i>
+            <span>Edit</span>
+          </a>
+          <a href="{% url 'listings:toggle_pause' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm">
+            {% if item.is_paused %}Activate{% else %}Pause{% endif %}
+          </a>
+          <a href="{% url 'listings:delete' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" style="color:var(--color-error);border-color:var(--color-error);">
+            <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+          </a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+    <i data-lucide="package-plus" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+    <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">You haven't listed any items yet</h3>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;max-width:440px;margin:0 auto 20px;">
+      Got a calculator, textbook, camera, drill, or sports kit lying idle? List it to help peers and build your community reputation!
+    </p>
+    <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-primary">
+      List Your First Item
+    </a>
+  </div>
+{% endif %}
+{% endblock %}

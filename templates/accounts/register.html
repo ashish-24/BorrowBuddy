@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign Up - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:540px;padding:48px 24px;">
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    <div style="text-align:center;margin-bottom:28px;">
+      <h2 style="font-size:28px;color:var(--color-primary);margin-bottom:8px;">Join BorrowBuddy</h2>
+      <p style="color:var(--color-text-secondary);font-size:14.5px;">Borrow what you need. Share what you own. Start saving together.</p>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="bb-form-group">
+          <label class="bb-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <small style="color:var(--color-text-muted);font-size:12px;display:block;margin-top:3px;">{{ field.help_text }}</small>
+          {% endif %}
+          {% if field.errors %}
+            <div style="color:var(--color-error);font-size:12.5px;margin-top:4px;font-weight:600;">{{ field.errors|striptags }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;padding:13px;font-size:15px;margin-top:10px;">
+        <span>Create My Account &amp; Send Verification Code</span>
+        <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+      </button>
+    </form>
+
+    <div style="text-align:center;margin-top:24px;padding-top:20px;border-top:1px solid var(--color-border);font-size:14px;color:var(--color-text-secondary);">
+      Already have an account? <a href="{% url 'accounts:login' %}" style="color:var(--color-primary);font-weight:700;">Log in here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

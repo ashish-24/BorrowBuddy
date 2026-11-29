@@ -1,0 +1,307 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BorrowBuddy - Don't Buy It. Borrow It.{% endblock %}</title>
+  <meta name="description" content="BorrowBuddy is a peer-to-peer resource sharing platform. Borrow what you need, share what you own, and build a sustainable community.">
+  
+  <!-- Typography: Manrope & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS for Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- BorrowBuddy Design System -->
+  <link rel="stylesheet" href="{% static 'css/borrowbuddy.css' %}">
+  
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Sticky Navbar -->
+  <header class="bb-navbar">
+    <div class="bb-container bb-navbar-inner">
+      <a href="{% url 'core:home' %}" class="bb-brand">
+        <svg class="bb-brand-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+        </svg>
+        <span>BorrowBuddy</span>
+      </a>
+
+      <nav>
+        <ul class="bb-nav-links">
+          <li><a href="{% url 'listings:explore' %}" class="bb-nav-link">Explore Items</a></li>
+          <li><a href="{% url 'ai_assistant:hub' %}" class="bb-nav-link" style="color:var(--color-primary);font-weight:700;display:flex;align-items:center;gap:5px;">
+            <i data-lucide="sparkles" style="width:16px;height:16px;color:var(--color-accent-terracotta);"></i>
+            <span>AI Hub</span>
+          </a></li>
+          <li><a href="{% url 'core:how_it_works' %}" class="bb-nav-link">How It Works</a></li>
+          <li><a href="{% url 'communities:list' %}" class="bb-nav-link">Communities</a></li>
+          <li><a href="{% url 'core:about' %}" class="bb-nav-link">About</a></li>
+        </ul>
+      </nav>
+
+      <div class="bb-nav-actions">
+        <a href="{% url 'listings:explore' %}" class="bb-btn-ghost" title="Search">
+          <i data-lucide="search" style="width:20px;height:20px;"></i>
+        </a>
+
+        {% if user.is_authenticated %}
+          <!-- User Dropdown & Notifications -->
+          <a href="{% url 'notifications:list' %}" class="bb-btn-ghost" style="position:relative;" title="Notifications">
+            <i data-lucide="bell" style="width:20px;height:20px;"></i>
+            {% if unread_notifications_count > 0 %}
+              <span style="position:absolute;top:4px;right:6px;width:8px;height:8px;background:var(--color-accent-terracotta);border-radius:50%;"></span>
+            {% endif %}
+          </a>
+
+          <a href="{% url 'messaging:inbox' %}" class="bb-btn-ghost" style="position:relative;" title="Messages">
+            <i data-lucide="message-square" style="width:20px;height:20px;"></i>
+            {% if unread_messages_count > 0 %}
+              <span class="bb-side-badge" style="position:absolute;top:2px;right:4px;">{{ unread_messages_count }}</span>
+            {% endif %}
+          </a>
+
+          <div style="display:flex;align-items:center;gap:10px;">
+            <a href="{% url 'accounts:dashboard' %}" style="display:flex;align-items:center;gap:8px;">
+              <img src="{{ user.avatar_url }}" alt="{{ user.display_name }}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--color-primary);">
+              <span style="font-size:14px;font-weight:600;display:none;display:sm-inline;">{{ user.username }}</span>
+            </a>
+          </div>
+
+          <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-terracotta">
+            <i data-lucide="plus-circle" style="width:17px;height:17px;"></i>
+            <span>List an Item</span>
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="bb-btn bb-btn-outline bb-btn-sm">Log In</a>
+          <a href="{% url 'accounts:register' %}" class="bb-btn bb-btn-primary bb-btn-sm">Sign Up</a>
+          <a href="{% url 'accounts:login' %}?next={% url 'listings:create' %}" class="bb-btn bb-btn-terracotta bb-btn-sm">List an Item</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% if messages %}
+    <div class="bb-container" style="margin-top:16px;">
+      {% for message in messages %}
+        <div class="bb-alert-dismissible" style="padding:12px 20px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:14.5px;display:flex;align-items:center;justify-content:space-between;background:{% if message.tags == 'error' %}#fde8e7;color:var(--color-error);border:1px solid #f9c0bc;{% elif message.tags == 'success' %}var(--color-sage-light);color:var(--color-primary);border:1px solid var(--color-secondary-sage);{% else %}#eff6ff;color:#1e40af;border:1px solid #bfdbfe;{% endif %};">
+          <span>{{ message }}</span>
+          <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;color:inherit;">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Main Content Block -->
+  <main class="bb-main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- AI Assistant Floating Trigger & Enhanced Modal -->
+  <div class="bb-ai-pill-widget">
+    <button class="bb-ai-trigger" id="bb_ai_trigger" type="button">
+      <i data-lucide="sparkles" style="width:18px;height:18px;color:var(--color-accent-terracotta);"></i>
+      <span>BorrowBuddy Assistant</span>
+      <span class="bb-ai-badge">Free AI</span>
+    </button>
+  </div>
+
+  <div class="bb-ai-modal" id="bb_ai_modal" style="width:420px;height:560px;">
+    <!-- Top Bar -->
+    <div style="padding:12px 16px;background:var(--color-primary);color:#fff;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <i data-lucide="bot" style="width:20px;height:20px;"></i>
+        <div>
+          <strong style="font-size:14px;display:block;">BorrowBuddy Smart Assistant</strong>
+          <span style="font-size:11px;color:var(--color-secondary-sage);" id="bb_ai_status_badge">
+            {% if user.is_authenticated and user.has_gemini_key %}⚡ Free Gemini 2.0 Connected{% else %}🌱 Free Smart Engine Active{% endif %}
+          </span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" id="bb_ai_reset_btn" title="Reset Chat History" style="background:none;border:none;color:var(--color-secondary-sage);cursor:pointer;display:flex;align-items:center;padding:2px;">
+          <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+        </button>
+        <button type="button" id="bb_ai_settings_toggle" title="Connect Free API Key" style="background:none;border:none;color:var(--color-secondary-sage);cursor:pointer;display:flex;align-items:center;padding:2px;">
+          <i data-lucide="settings" style="width:16px;height:16px;"></i>
+        </button>
+        <a href="{% url 'ai_assistant:hub' %}" title="Full AI Hub" style="color:var(--color-secondary-sage);display:flex;align-items:center;">
+          <i data-lucide="maximize-2" style="width:16px;height:16px;"></i>
+        </a>
+        <button id="bb_ai_close" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;line-height:1;">&times;</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Free API Key Drawer -->
+    <div id="bb_ai_key_drawer" style="display:none;background:#F0EFEA;border-bottom:1px solid var(--color-border);padding:12px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <strong style="font-size:12px;color:var(--color-primary);">Free Google Gemini API Key</strong>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="font-size:11px;color:var(--color-accent-terracotta);font-weight:600;">Get Free Key &rarr;</a>
+      </div>
+      <p style="font-size:11px;color:var(--color-text-secondary);margin:0 0 8px;">
+        {% if user.is_authenticated %}
+          {% if user.has_gemini_key %}
+            Key saved securely to your account: <code id="bb_ai_key_masked" style="background:#fff;padding:2px 6px;border-radius:4px;color:var(--color-primary);font-weight:700;">{{ user.gemini_key_masked }}</code>
+          {% else %}
+            Save your personal Gemini key securely to your account (encrypted).
+          {% endif %}
+        {% else %}
+          Log in to save your key permanently, or enter for this session.
+        {% endif %}
+      </p>
+      <div style="display:flex;gap:6px;">
+        <input type="password" id="bb_ai_key_input" placeholder="Paste Gemini API key..." class="bb-form-control" style="font-size:11.5px;padding:6px 10px;flex:1;" value="">
+        <button type="button" id="bb_ai_key_save_btn" class="bb-btn bb-btn-primary bb-btn-sm" style="font-size:11.5px;padding:6px 10px;">Save</button>
+        {% if user.is_authenticated and user.has_gemini_key %}
+          <button type="button" id="bb_ai_key_test_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="font-size:11.5px;padding:6px 8px;">Test</button>
+          <button type="button" id="bb_ai_key_clear_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="font-size:11.5px;padding:6px 8px;color:var(--color-error);border-color:var(--color-error);">Remove</button>
+        {% else %}
+          <button type="button" id="bb_ai_key_clear_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="font-size:11.5px;padding:6px 8px;display:none;">Clear</button>
+        {% endif %}
+      </div>
+      <div id="bb_ai_key_msg" style="font-size:11px;margin-top:6px;display:none;"></div>
+    </div>
+
+    <!-- Quick Suggestion Chips -->
+    <div style="padding:8px 12px;background:#F0EFEA;border-bottom:1px solid var(--color-border);display:flex;gap:6px;overflow-x:auto;">
+      <button class="bb-quick-chip" data-text="I need a scientific calculator for 3 days">🔢 Calculator (3d)</button>
+      <button class="bb-quick-chip" data-text="Camera for weekend project">📸 Camera</button>
+      <button class="bb-quick-chip" data-text="Show me free items to borrow">🎁 Free Items</button>
+      <button class="bb-quick-chip" data-text="How does QR handover work?">🛡️ QR Check</button>
+    </div>
+
+    <!-- Chat Stream -->
+    <div id="bb_ai_chat_area" style="flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;background:#FAF9F5;">
+      <div class="bb-msg-bubble bb-msg-incoming" style="font-size:13.5px;">
+        👋 Hi! I'm your local BorrowBuddy AI Assistant. I can search our inventory, recommend gear, suggest fair prices, or explain safe handovers.
+        <br><br>
+        Ask me anything or tap one of the chips above!
+      </div>
+    </div>
+
+    <!-- Input Bar with Voice & Send -->
+    <form id="bb_ai_form" style="padding:10px 12px;border-top:1px solid var(--color-border);display:flex;align-items:center;gap:8px;background:#fff;">
+      <input type="text" id="bb_ai_input" placeholder="Ask about borrowing any item..." class="bb-form-control" style="padding:8px 12px;font-size:13px;flex:1;" required autocomplete="off">
+      
+      <button type="button" id="bb_ai_voice_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:8px 10px;" title="Voice input">
+        <i data-lucide="mic" style="width:15px;height:15px;"></i>
+      </button>
+
+      <button type="submit" class="bb-btn bb-btn-primary bb-btn-sm" style="padding:8px 14px;">
+        <i data-lucide="send" style="width:15px;height:15px;"></i>
+      </button>
+    </form>
+  </div>
+
+  <!-- Reset Chat Confirmation Modal -->
+  <div id="bb_reset_modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99999;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:#fff;border-radius:var(--radius-lg);max-width:440px;width:100%;padding:28px;box-shadow:0 20px 40px rgba(0,0,0,0.25);text-align:center;">
+      <div style="width:52px;height:52px;border-radius:50%;background:#FDE8E7;color:var(--color-error);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+        <i data-lucide="alert-triangle" style="width:28px;height:28px;"></i>
+      </div>
+      <h3 style="font-size:19px;color:var(--color-primary);margin-bottom:10px;">Reset Chat History?</h3>
+      <p style="font-size:14px;color:var(--color-text-secondary);line-height:1.5;margin-bottom:24px;">
+        Are you sure you want to permanently delete your entire chat history? This action cannot be undone?
+      </p>
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <button type="button" id="bb_reset_cancel_btn" class="bb-btn bb-btn-outline" style="flex:1;padding:10px 16px;">Cancel</button>
+        <button type="button" id="bb_reset_confirm_btn" class="bb-btn" style="flex:1;padding:10px 16px;background:var(--color-error);color:#fff;border:none;">Yes, Reset Chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bb-footer">
+    <div class="bb-container">
+      <div class="bb-footer-top">
+        <div class="bb-footer-brand">
+          <div style="display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;font-family:var(--font-heading);">
+            <svg style="width:26px;height:26px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+            </svg>
+            <span>BorrowBuddy</span>
+          </div>
+          <p>Don't Buy It. Borrow It. A peer-to-peer resource-sharing platform connecting people who own useful things with people who temporarily need them.</p>
+          <div style="margin-top:16px;display:flex;gap:12px;">
+            <span class="bb-trust-pill" style="color:var(--color-secondary-sage);">
+              <i data-lucide="shield-check" style="width:16px;height:16px;color:#43876A;"></i>
+              Safe & Community-Verified
+            </span>
+          </div>
+        </div>
+
+        <div class="bb-footer-col">
+          <h5>Platform</h5>
+          <ul class="bb-footer-links">
+            <li><a href="{% url 'listings:explore' %}">Explore Items</a></li>
+            <li><a href="{% url 'core:how_it_works' %}">How It Works</a></li>
+            <li><a href="{% url 'communities:list' %}">Communities</a></li>
+            <li><a href="{% url 'listings:create' %}">List an Item</a></li>
+          </ul>
+        </div>
+
+        <div class="bb-footer-col">
+          <h5>Trust & Safety</h5>
+          <ul class="bb-footer-links">
+            <li><a href="{% url 'core:safety_guidelines' %}">Safety Guidelines</a></li>
+            <li><a href="{% url 'core:community_rules' %}">Community Rules</a></li>
+            <li><a href="{% url 'core:how_it_works' %}#trustscore">TrustScore System</a></li>
+            <li><a href="{% url 'core:how_it_works' %}#qr-handover">QR Handover Protocol</a></li>
+          </ul>
+        </div>
+
+        <div class="bb-footer-col">
+          <h5>Company</h5>
+          <ul class="bb-footer-links">
+            <li><a href="{% url 'core:about' %}">About Us</a></li>
+            <li><a href="{% url 'core:impact' %}">Impact Tracker</a></li>
+            <li><a href="{% url 'core:contact' %}">Contact & Support</a></li>
+            <li><a href="{% url 'core:privacy_policy' %}">Privacy Policy</a></li>
+          </ul>
+        </div>
+
+        <div class="bb-footer-col">
+          <h5>Live Community Impact</h5>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <div style="font-size:20px;font-weight:800;color:#fff;">{{ platform_metrics.total_items }}+</div>
+              <div style="font-size:12px;color:var(--color-secondary-sage);">Available Items Listed</div>
+            </div>
+            <div>
+              <div style="font-size:20px;font-weight:800;color:#fff;">₹{{ platform_metrics.money_saved|default:"3200" }}+</div>
+              <div style="font-size:12px;color:var(--color-secondary-sage);">Estimated Money Saved</div>
+            </div>
+            <div>
+              <div style="font-size:20px;font-weight:800;color:#fff;">{{ platform_metrics.total_members }}+</div>
+              <div style="font-size:12px;color:var(--color-secondary-sage);">Active Peer Members</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bb-footer-bottom">
+        <div>&copy; 2026 BorrowBuddy Inc. Built for colleges, hostels & local communities.</div>
+        <div style="display:flex;gap:20px;">
+          <a href="{% url 'core:terms' %}" style="color:inherit;">Terms</a>
+          <a href="{% url 'core:privacy_policy' %}" style="color:inherit;">Privacy</a>
+          <a href="{% url 'core:contact' %}" style="color:inherit;">Support</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lucide Icons & Leaflet JS -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{% static 'js/borrowbuddy.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

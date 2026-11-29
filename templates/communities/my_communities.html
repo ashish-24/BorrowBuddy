@@ -1,0 +1,49 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}My Communities - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+  <div>
+    <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">My Sharing Circles</h1>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;">Communities you belong to for campus and local peer borrowing.</p>
+  </div>
+  <a href="{% url 'communities:create' %}" class="bb-btn bb-btn-primary bb-btn-sm">
+    <i data-lucide="plus" style="width:16px;height:16px;"></i>
+    <span>Create New Circle</span>
+  </a>
+</div>
+
+{% if communities %}
+  <div class="bb-community-grid">
+    {% for comm in communities %}
+      <div class="bb-community-card">
+        <div class="bb-comm-body">
+          <span style="font-size:11px;font-weight:700;color:var(--color-accent-terracotta);text-transform:uppercase;">
+            {{ comm.get_community_type_display }}
+          </span>
+          <h3 class="bb-comm-title" style="margin-top:4px;">
+            <a href="{% url 'communities:detail' comm.slug %}">{{ comm.name }}</a>
+          </h3>
+          <p class="bb-comm-desc">{{ comm.description|truncatechars:100 }}</p>
+          <div class="bb-comm-footer">
+            <span class="bb-comm-members">{{ comm.member_count }} members</span>
+            <a href="{% url 'communities:detail' comm.slug %}" class="bb-btn bb-btn-primary bb-btn-sm">
+              Open Circle &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+    <i data-lucide="users" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+    <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">You haven't joined any circles yet</h3>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;max-width:440px;margin:0 auto 20px;">
+      Join your campus or hostel community to find items shared near you.
+    </p>
+    <a href="{% url 'communities:list' %}" class="bb-btn bb-btn-primary">Browse Communities</a>
+  </div>
+{% endif %}
+{% endblock %}

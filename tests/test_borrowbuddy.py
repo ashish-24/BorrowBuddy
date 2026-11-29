@@ -1,0 +1,167 @@
+from django.test import TestCase, Client
+from django.urls import reverse
+from datetime import date, timedelta
+from accounts.models import User
+from listings.models import Category, Item
+from borrowing.models import BorrowRequest, HandoverVerification
+from communities.models import Community, CommunityMembership
+from reviews.models import Review
+
+
+class BorrowBuddyWorkflowTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.category = Category.objects.create(name="Electronics", slug="electronics", icon="laptop")
+
+        # Create two test users
+        self.owner = User.objects.create_user(
+            username="testowner",
+            email="owner@test.com",
+            password="password123",
+            first_name="Test",
+            last_name="Owner",
+            trust_score=85
+        )
+        self.borrower = User.objects.create_user(
+            username="testborrower",
+            email="borrower@test.com",
+            password="password123",
+            first_name="Test",
+            last_name="Borrower",
+            trust_score=80
+        )
+
+        # Create a test item
+        self.item = Item.objects.create(
+            owner=self.owner,
+            category=self.category,
+            title="Sony Alpha A6400 Camera",
+            slug="sony-alpha-a6400-camera",
+            daily_price=150.00,
+            distance_km=1.5,
+            is_available=True
+        )
+
+    def test_homepage_loads(self):
+        response = self.client.get(reverse('core:home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "BorrowBuddy")
+        self.assertContains(response, "Why buy something")
+
+    def test_explore_marketplace_and_search(self):
+        response = self.client.get(reverse('listings:explore'), {'q': 'Sony'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Sony Alpha A6400 Camera")
+
+    def test_user_authentication_flow(self):
+        # Login borrower
+        login_success = self.client.login(username="testborrower", password="password123")
+        self.assertTrue(login_success)
+
+        # Access dashboard
+        response = self.client.get(reverse('accounts:dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Welcome back, Test!")
+
+    def test_borrowing_request_and_double_booking_prevention(self):
+        self.client.login(username="testborrower", password="password123")
+        
+        start = date.today() + timedelta(days=2)
+        end = date.today() + timedelta(days=4)
+
+        # 1. Send borrow request
+        response = self.client.post(reverse('borrowing:create_request', kwargs={'slug': self.item.slug}), {
+            'start_date': start.strftime('%Y-%m-%d'),
+            'end_date': end.strftime('%Y-%m-%d'),
+            'collection_preference': 'pickup',
+            'message': 'Testing borrow request workflow'
+        })
+        self.assertEqual(response.status_code, 302)
+
+        req = BorrowRequest.objects.filter(item=self.item, borrower=self.borrower).first()
+        self.assertIsNotNone(req)
+        self.assertEqual(req.status, 'pending')
+
+        # 2. Owner accepts the request
+        self.client.login(username="testowner", password="password123")
+        response = self.client.post(reverse('borrowing:request_action', kwargs={'request_id': req.id, 'action': 'accept'}))
+        self.assertEqual(response.status_code, 302)
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'accepted')
+
+        # 3. Test double-booking prevention: another user tries to book overlapping dates
+        other_user = User.objects.create_user(username="otheruser", email="other@test.com", password="password123")
+        self.client.login(username="otheruser", password="password123")
+        response = self.client.post(reverse('borrowing:create_request', kwargs={'slug': self.item.slug}), {
+            'start_date': (start + timedelta(days=1)).strftime('%Y-%m-%d'),
+            'end_date': (end + timedelta(days=1)).strftime('%Y-%m-%d'),
+            'collection_preference': 'pickup',
+            'message': 'Overlap test'
+        })
+        # Should redirect back to detail page and NOT create a new request
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(BorrowRequest.objects.filter(borrower=other_user).count(), 0)
+
+    def test_handover_return_and_review_flow(self):
+        # Create an accepted request
+        start = date.today()
+        end = date.today() + timedelta(days=2)
+        req = BorrowRequest.objects.create(
+            item=self.item,
+            borrower=self.borrower,
+            start_date=start,
+            end_date=end,
+            status='accepted'
+        )
+
+        # 1. Confirm Handover
+        self.client.login(username="testowner", password="password123")
+        response = self.client.post(reverse('borrowing:confirm_handover', kwargs={'request_id': req.id}))
+        self.assertEqual(response.status_code, 302)
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'borrowed')
+        self.item.refresh_from_db()
+        self.assertFalse(self.item.is_available)
+
+        # 2. Confirm Return
+        response = self.client.post(reverse('borrowing:confirm_return', kwargs={'request_id': req.id}))
+        self.assertEqual(response.status_code, 302)
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'returned')
+        self.item.refresh_from_db()
+        self.assertTrue(self.item.is_available)
+
+        # 3. Submit Review
+        self.client.login(username="testborrower", password="password123")
+        response = self.client.post(reverse('reviews:leave_review', kwargs={'request_id': req.id}), {
+            'rating': 5,
+            'comment': 'Item was in fantastic condition and owner was punctual.'
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Review.objects.filter(borrow_request=req).count(), 1)
+
+    def test_peer_chat_messaging_flow(self):
+        # 1. Start chat with owner
+        self.client.login(username="testborrower", password="password123")
+        response = self.client.get(reverse('messaging:start_chat', kwargs={'username': self.owner.username}), {'item': self.item.id})
+        self.assertEqual(response.status_code, 302)
+
+        from messaging.models import Conversation
+        conv = Conversation.objects.filter(user1=self.borrower, user2=self.owner).first()
+        self.assertIsNotNone(conv)
+
+        # 2. Send AJAX message
+        send_res = self.client.post(reverse('messaging:send_api', kwargs={'conversation_id': conv.id}), {
+            'content': 'Hi! Can we meet at Central Library entrance for handover?'
+        })
+        self.assertEqual(send_res.status_code, 200)
+        data = send_res.json()
+        self.assertEqual(data.get('status'), 'sent')
+        self.assertIn('Central Library', data.get('message', {}).get('content', ''))
+
+        # 3. Owner polls for new messages
+        self.client.login(username="testowner", password="password123")
+        poll_res = self.client.get(reverse('messaging:poll_api', kwargs={'conversation_id': conv.id}))
+        self.assertEqual(poll_res.status_code, 200)
+        poll_data = poll_res.json()
+        self.assertEqual(len(poll_data.get('messages', [])), 1)

@@ -1,0 +1,64 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Requests Received - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:28px;">
+  <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">Requests Received</h1>
+  <p style="color:var(--color-text-secondary);font-size:14.5px;">Borrowing requests from community members for items you own.</p>
+</div>
+
+{% if requests_list %}
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    {% for req in requests_list %}
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:20px;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:var(--shadow-subtle);">
+        <div style="display:flex;align-items:center;gap:18px;">
+          <img src="{{ req.item.primary_image_url }}" alt="{{ req.item.title }}" style="width:72px;height:72px;border-radius:var(--radius-md);object-fit:cover;">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+              <span class="bb-status-pill {% if req.status == 'pending' %}bb-status-borrowed{% else %}bb-status-available{% endif %}">
+                {{ req.get_status_display }}
+              </span>
+              <span style="font-size:12px;color:var(--color-text-muted);">Request #{{ req.id }}</span>
+            </div>
+            <h3 style="font-size:18px;margin-bottom:4px;">
+              <a href="{% url 'borrowing:request_detail' req.id %}">{{ req.item.title }}</a>
+            </h3>
+            <div style="font-size:13px;color:var(--color-text-secondary);display:flex;align-items:center;gap:14px;">
+              <span>Borrower: <strong>{{ req.borrower.display_name }}</strong> ({{ req.borrower.trust_score }}% Trust)</span>
+              <span>•</span>
+              <span>Dates: <strong>{{ req.start_date|date:"d M" }} - {{ req.end_date|date:"d M Y" }}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          {% if req.status == 'pending' %}
+            <form action="{% url 'borrowing:request_action' req.id 'accept' %}" method="post" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="bb-btn bb-btn-primary bb-btn-sm">Accept</button>
+            </form>
+            <form action="{% url 'borrowing:request_action' req.id 'reject' %}" method="post" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="bb-btn bb-btn-outline bb-btn-sm" style="color:var(--color-error);border-color:var(--color-error);">Decline</button>
+            </form>
+          {% else %}
+            <a href="{% url 'borrowing:request_detail' req.id %}" class="bb-btn bb-btn-outline bb-btn-sm">
+              <i data-lucide="qr-code" style="width:16px;height:16px;"></i>
+              <span>Manage / QR</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+    <i data-lucide="inbox" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+    <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">No incoming requests</h3>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;max-width:440px;margin:0 auto;">
+      When community members request to borrow your listed items, they will appear right here for approval.
+    </p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends 'dashboard_base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<!-- Dashboard Welcome Bar -->
+<div class="bb-dash-header">
+  <div>
+    <h1 style="font-size:30px;color:var(--color-primary);margin-bottom:4px;">
+      Welcome back, {{ user.first_name|default:user.username }}!
+    </h1>
+    <p style="color:var(--color-text-secondary);font-size:15px;">
+      Let's keep sharing and making an impact together.
+    </p>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:12px;background:var(--color-surface-white);border:1px solid var(--color-border);padding:8px 18px;border-radius:var(--radius-pill);box-shadow:var(--shadow-subtle);">
+    <i data-lucide="shield-check" style="width:24px;height:24px;color:var(--color-success);"></i>
+    <div>
+      <div style="font-size:11px;font-weight:700;color:var(--color-text-secondary);text-transform:uppercase;">TrustScore</div>
+      <div style="font-size:15px;font-weight:800;color:var(--color-primary);">{{ user.trust_score }}% · <span style="font-size:13px;color:var(--color-success);">{{ user.trust_level }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Key Stat Cards -->
+<div class="bb-dash-stats-row">
+  <div class="bb-dash-stat-card">
+    <div class="bb-dash-stat-icon">
+      <i data-lucide="shopping-bag" style="width:24px;height:24px;"></i>
+    </div>
+    <div>
+      <div class="bb-dash-stat-val">{{ active_borrowings_count }}</div>
+      <div class="bb-dash-stat-label">Active Borrowings</div>
+    </div>
+  </div>
+
+  <div class="bb-dash-stat-card">
+    <div class="bb-dash-stat-icon" style="background:#FFF3E0;color:#E65100;">
+      <i data-lucide="inbox" style="width:24px;height:24px;"></i>
+    </div>
+    <div>
+      <div class="bb-dash-stat-val">{{ pending_requests_count }}</div>
+      <div class="bb-dash-stat-label">Pending Requests</div>
+    </div>
+  </div>
+
+  <div class="bb-dash-stat-card">
+    <div class="bb-dash-stat-icon" style="background:var(--color-sage-light);color:var(--color-primary);">
+      <i data-lucide="package" style="width:24px;height:24px;"></i>
+    </div>
+    <div>
+      <div class="bb-dash-stat-val">{{ items_listed_count }}</div>
+      <div class="bb-dash-stat-label">Items Listed</div>
+    </div>
+  </div>
+
+  <div class="bb-dash-stat-card">
+    <div class="bb-dash-stat-icon" style="background:#E8F5E9;color:#2E7D32;">
+      <i data-lucide="indian-rupee" style="width:24px;height:24px;"></i>
+    </div>
+    <div>
+      <div class="bb-dash-stat-val">₹{{ money_saved|intcomma }}</div>
+      <div class="bb-dash-stat-label">Money Saved</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Split: Content & Right Widget -->
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:24px;">
+  
+  <!-- Left Side: Active Borrowings & Impact Card -->
+  <div style="display:flex;flex-direction:column;gap:24px;">
+    
+    <!-- Impact Card matching Reference Image -->
+    <div style="background:linear-gradient(135deg, #244B3C 0%, #173328 100%);color:#fff;border-radius:var(--radius-lg);padding:24px 28px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow-card);">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--color-secondary-sage);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">
+          Your Environmental Impact
+        </div>
+        <div style="font-size:24px;font-weight:800;font-family:var(--font-heading);margin-bottom:6px;">
+          You've helped reduce ~{{ co2_saved|default:"3.5" }} kg of CO₂
+        </div>
+        <p style="font-size:13.5px;color:rgba(255,255,255,0.8);max-width:380px;">
+          By borrowing instead of buying new single-use items, you keep resources in local circulation.
+        </p>
+      </div>
+      <div style="width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i data-lucide="leaf" style="width:36px;height:36px;color:var(--color-secondary-sage);"></i>
+      </div>
+    </div>
+
+    <!-- Active Borrowings Section -->
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <h3 style="font-size:18px;color:var(--color-text-primary);">Active Borrowings</h3>
+        <a href="{% url 'borrowing:my_borrowings' %}" style="font-size:13.5px;color:var(--color-primary);font-weight:600;">View All &rarr;</a>
+      </div>
+
+      {% if active_borrowings %}
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          {% for b in active_borrowings %}
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;border:1px solid var(--color-border);border-radius:var(--radius-md);gap:14px;">
+              <div style="display:flex;align-items:center;gap:14px;">
+                <img src="{{ b.item.primary_image_url }}" alt="{{ b.item.title }}" style="width:56px;height:56px;border-radius:var(--radius-sm);object-fit:cover;">
+                <div>
+                  <h4 style="font-size:15px;margin-bottom:4px;">
+                    <a href="{% url 'listings:detail' b.item.slug %}">{{ b.item.title }}</a>
+                  </h4>
+                  <div style="font-size:12.5px;color:var(--color-text-secondary);">
+                    Owner: <strong>{{ b.item.owner.display_name }}</strong> · Due: <strong>{{ b.end_date|date:"d M Y" }}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="bb-status-pill bb-status-available">{{ b.get_status_display }}</span>
+                <a href="{% url 'borrowing:request_detail' b.id %}" class="bb-btn bb-btn-outline bb-btn-sm">
+                  <span>Manage / QR</span>
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align:center;padding:32px 16px;color:var(--color-text-secondary);">
+          <i data-lucide="package-search" style="width:36px;height:36px;margin-bottom:8px;color:var(--color-text-muted);"></i>
+          <p style="font-size:14px;">No active borrowings currently.</p>
+          <a href="{% url 'listings:explore' %}" class="bb-btn bb-btn-primary bb-btn-sm" style="margin-top:12px;">Explore Items to Borrow</a>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Right Side: Upcoming Returns & Requests -->
+  <div style="display:flex;flex-direction:column;gap:24px;">
+
+    <!-- Upcoming Returns Card -->
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="font-size:17px;">Upcoming Returns</h3>
+        <span style="font-size:12px;color:var(--color-text-muted);">Return On-Time</span>
+      </div>
+
+      {% if upcoming_returns %}
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {% for ret in upcoming_returns %}
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--color-border);border-radius:var(--radius-md);">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="{{ ret.item.primary_image_url }}" style="width:44px;height:44px;border-radius:var(--radius-sm);object-fit:cover;">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">{{ ret.item.title }}</div>
+                  <div style="font-size:12px;color:var(--color-error);font-weight:600;">Due: {{ ret.end_date|date:"d M, Y" }}</div>
+                </div>
+              </div>
+              <a href="{% url 'borrowing:request_detail' ret.id %}#return-qr" class="bb-btn bb-btn-primary bb-btn-sm" style="padding:6px 12px;font-size:12px;">
+                Confirm Return
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size:13.5px;color:var(--color-text-secondary);text-align:center;padding:16px 0;">
+          All good! No items due for return soon.
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- Quick Action / Pending Requests Received -->
+    <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="font-size:17px;">Pending Approvals</h3>
+        <a href="{% url 'borrowing:requests_received' %}" style="font-size:12.5px;color:var(--color-primary);font-weight:600;">View All</a>
+      </div>
+
+      {% if recent_requests %}
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {% for req in recent_requests %}
+            <div style="padding:12px;border:1px solid var(--color-border);border-radius:var(--radius-md);">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                <img src="{{ req.borrower.avatar_url }}" style="width:24px;height:24px;border-radius:50%;">
+                <span style="font-size:13px;font-weight:700;">{{ req.borrower.display_name }}</span>
+                <span style="font-size:12px;color:var(--color-text-secondary);">wants:</span>
+              </div>
+              <div style="font-size:13.5px;font-weight:600;margin-bottom:8px;">{{ req.item.title }}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-size:12px;color:var(--color-text-secondary);">{{ req.start_date|date:"d M" }} - {{ req.end_date|date:"d M" }} ({{ req.duration_days }}d)</span>
+                <div style="display:flex;gap:6px;">
+                  <form action="{% url 'borrowing:request_action' req.id 'accept' %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="bb-btn bb-btn-primary bb-btn-sm" style="padding:4px 10px;font-size:12px;">Accept</button>
+                  </form>
+                  <form action="{% url 'borrowing:request_action' req.id 'reject' %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:4px 10px;font-size:12px;color:var(--color-error);">Decline</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size:13.5px;color:var(--color-text-secondary);text-align:center;padding:16px 0;">
+          No incoming requests pending right now.
+        </p>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

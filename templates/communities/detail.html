@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ community.name }} - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="padding:40px 24px;">
+
+  <!-- Community Banner Header -->
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);margin-bottom:36px;">
+    <div style="height:220px;background:linear-gradient(135deg, #244B3C 0%, #1A382D 100%);position:relative;display:flex;align-items:flex-end;padding:32px;">
+      <div style="color:#fff;">
+        <span class="bb-status-pill bb-status-available" style="margin-bottom:8px;">{{ community.get_community_type_display }}</span>
+        <h1 style="font-size:34px;color:#fff;margin:4px 0;">{{ community.name }}</h1>
+        <div style="font-size:14px;color:var(--color-secondary-sage);display:flex;align-items:center;gap:14px;">
+          <span><i data-lucide="map-pin" style="width:14px;height:14px;display:inline;"></i> {{ community.location }}</span>
+          <span>•</span>
+          <span><i data-lucide="users" style="width:14px;height:14px;display:inline;"></i> {{ community.member_count }} members</span>
+        </div>
+      </div>
+
+      <div style="margin-left:auto;">
+        {% if user.is_authenticated %}
+          <a href="{% url 'communities:join_toggle' community.slug %}" class="bb-btn {% if is_member %}bb-btn-outline{% else %}bb-btn-terracotta{% endif %}" style="{% if is_member %}background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);{% endif %}">
+            {% if is_member %}Leave Community{% else %}Join This Community{% endif %}
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="bb-btn bb-btn-terracotta">Log In to Join</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="padding:24px 32px;display:flex;justify-content:space-between;align-items:center;">
+      <p style="font-size:15px;color:var(--color-text-primary);max-width:700px;margin:0;">
+        {{ community.description }}
+      </p>
+      {% if is_member %}
+        <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-primary bb-btn-sm">
+          <i data-lucide="plus" style="width:16px;height:16px;"></i>
+          <span>Share Item in Circle</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Announcements (if any) -->
+  {% if announcements %}
+    <div style="background:#FAF9F5;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:20px;margin-bottom:32px;">
+      <h3 style="font-size:16px;color:var(--color-primary);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+        <i data-lucide="volume-2" style="width:18px;height:18px;color:var(--color-accent-terracotta);"></i>
+        Community Announcements
+      </h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for a in announcements %}
+          <div style="background:#fff;padding:12px 16px;border-radius:var(--radius-sm);border:1px solid var(--color-border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;">{{ a.title }}</strong>
+              <span style="font-size:12px;color:var(--color-text-muted);">{{ a.created_at|date:"d M Y" }}</span>
+            </div>
+            <p style="font-size:13.5px;color:var(--color-text-secondary);margin-top:4px;">{{ a.content }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Items Shared in Community -->
+  <div>
+    <h2 style="font-size:24px;color:var(--color-primary);margin-bottom:20px;">Available Items in {{ community.name }}</h2>
+    {% if items %}
+      <div class="bb-items-grid">
+        {% for item in items %}
+          <div class="bb-card">
+            <div class="bb-card-img-wrap">
+              <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" class="bb-card-img">
+              <span class="bb-card-badge-top">★ {{ item.average_rating }}</span>
+            </div>
+            <div class="bb-card-body">
+              <h3 class="bb-card-title"><a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a></h3>
+              <div class="bb-card-meta">{{ item.category.name }} • {{ item.distance_km }} km</div>
+              <div class="bb-card-price-row">
+                <span class="bb-card-price">{{ item.display_price }}</span>
+                <span class="bb-status-pill bb-status-available">Available</span>
+              </div>
+              <div class="bb-card-footer">
+                <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="width:100%;">
+                  View Details &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:48px;text-align:center;">
+        <i data-lucide="package-search" style="width:40px;height:40px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+        <h3 style="font-size:18px;color:var(--color-primary);margin-bottom:6px;">No items shared in this circle yet</h3>
+        <p style="color:var(--color-text-secondary);font-size:14px;max-width:380px;margin:0 auto 16px;">
+          Be the first member to list a calculator, charger, cycle, or camera for your fellow peers!
+        </p>
+        <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-primary bb-btn-sm">Share an Item</a>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}List an Item to Share - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:820px;padding:48px 24px;">
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    
+    <div style="margin-bottom:28px;">
+      <h1 style="font-size:30px;color:var(--color-primary);margin-bottom:6px;">Share an Item with Your Community</h1>
+      <p style="color:var(--color-text-secondary);font-size:15px;">
+        Turn your unused tools, electronics, books, and gear into community resources.
+      </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Item Title *</label>
+        {{ form.title }}
+        <small style="color:var(--color-text-muted);font-size:12px;">Include brand and model (e.g., "Canon EOS 200D DSLR Camera with 18-55mm Lens")</small>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="bb-form-group">
+          <label class="bb-form-label">Category *</label>
+          {{ form.category }}
+        </div>
+        <div class="bb-form-group">
+          <label class="bb-form-label">Condition *</label>
+          {{ form.condition }}
+        </div>
+      </div>
+
+      <!-- AI Auto-Generate Button -->
+      <div style="margin:-6px 0 16px;text-align:right;">
+        <button type="button" id="ai_autofill_btn" class="bb-btn bb-btn-outline bb-btn-sm" style="font-size:12.5px;color:var(--color-primary);border-color:var(--color-secondary-sage);background:var(--color-sage-light);">
+          <i data-lucide="sparkles" style="width:14px;height:14px;color:var(--color-accent-terracotta);"></i>
+          <span>✨ AI Auto-Generate Description & Pricing</span>
+        </button>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Description *</label>
+        {{ form.description }}
+      </div>
+
+      <!-- Pricing & Free Option -->
+      <div style="background:var(--color-bg-ivory);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:20px;margin-bottom:20px;">
+        <h4 style="font-size:15px;margin-bottom:12px;color:var(--color-primary);">Borrowing Fee & Deposit</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="bb-form-group" style="margin-bottom:0;">
+            <label class="bb-form-label">Daily Borrowing Fee (₹)</label>
+            {{ form.daily_price }}
+          </div>
+          <div class="bb-form-group" style="margin-bottom:0;">
+            <label class="bb-form-label">Security Deposit (Optional ₹)</label>
+            {{ form.security_deposit }}
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:10px;">
+          {{ form.is_free }}
+          <label for="id_is_free" style="font-size:14px;font-weight:600;cursor:pointer;">
+            Offer this item for 100% Free Borrowing to peers
+          </label>
+        </div>
+      </div>
+
+      <!-- Location & Pickup -->
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;">
+        <div class="bb-form-group">
+          <label class="bb-form-label">General Location / Campus Block *</label>
+          {{ form.location_name }}
+        </div>
+        <div class="bb-form-group">
+          <label class="bb-form-label">Estimated Distance (km)</label>
+          {{ form.distance_km }}
+        </div>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Specific Community (Optional)</label>
+        {{ form.community }}
+        <small style="color:var(--color-text-muted);font-size:12px;">Leave empty to share with the entire public campus / city.</small>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Borrowing Rules</label>
+        {{ form.rules }}
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Pickup & Handover Guidelines</label>
+        {{ form.pickup_instructions }}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="bb-form-group">
+          <label class="bb-form-label">Minimum Borrow Duration (days)</label>
+          {{ form.min_duration_days }}
+        </div>
+        <div class="bb-form-group">
+          <label class="bb-form-label">Maximum Borrow Duration (days)</label>
+          {{ form.max_duration_days }}
+        </div>
+      </div>
+
+      <!-- Photo Upload -->
+      <div class="bb-form-group">
+        <label class="bb-form-label">Item Photograph</label>
+        {{ form.primary_image }}
+        <small style="color:var(--color-text-muted);font-size:12px;">High quality, clean photo showing actual item condition.</small>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:28px;">
+        <a href="{% url 'listings:explore' %}" class="bb-btn bb-btn-outline">Cancel</a>
+        <button type="submit" class="bb-btn bb-btn-primary bb-btn-lg">
+          <i data-lucide="check" style="width:18px;height:18px;"></i>
+          <span>Publish Listing</span>
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

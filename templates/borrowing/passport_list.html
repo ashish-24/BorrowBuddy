@@ -1,0 +1,59 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Borrow Passport - Digital Item History - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:28px;">
+  <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">Borrow Passport Records</h1>
+  <p style="color:var(--color-text-secondary);font-size:14.5px;">Every handover, return verification, and condition check recorded permanently.</p>
+</div>
+
+{% if items %}
+  <div style="display:flex;flex-direction:column;gap:24px;">
+    {% for item in items %}
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:24px;box-shadow:var(--shadow-subtle);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--color-border);">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <img src="{{ item.primary_image_url }}" style="width:48px;height:48px;border-radius:var(--radius-sm);object-fit:cover;">
+            <div>
+              <h3 style="font-size:17px;"><a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a></h3>
+              <div style="font-size:12.5px;color:var(--color-text-secondary);">Registered: {{ item.created_at|date:"d M Y" }} · Condition: {{ item.get_condition_display }}</div>
+            </div>
+          </div>
+          <span class="bb-status-pill bb-status-available">Passport Verified</span>
+        </div>
+
+        {% if item.passport_entries.all %}
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            {% for entry in item.passport_entries.all %}
+              <div style="display:flex;align-items:flex-start;gap:12px;background:#FAF9F5;padding:12px 16px;border-radius:var(--radius-sm);border:1px solid var(--color-border);">
+                <i data-lucide="shield-check" style="width:18px;height:18px;color:var(--color-success);flex-shrink:0;margin-top:2px;"></i>
+                <div style="flex:1;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:13.5px;">{{ entry.title }}</strong>
+                    <span style="font-size:11.5px;color:var(--color-text-muted);">{{ entry.logged_at|date:"d M Y, H:i" }}</span>
+                  </div>
+                  <div style="font-size:13px;color:var(--color-text-secondary);margin-top:2px;">{{ entry.description }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="font-size:13px;color:var(--color-text-secondary);">
+            Item entered into Borrow Passport ledger upon creation. First handover awaiting.
+          </p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+    <i data-lucide="shield" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+    <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">No items in your passport registry</h3>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;max-width:440px;margin:0 auto 20px;">
+      List an item to start its digital history and passport tracking.
+    </p>
+    <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-primary">List an Item</a>
+  </div>
+{% endif %}
+{% endblock %}

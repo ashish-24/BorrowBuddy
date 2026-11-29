@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Listing - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:520px;padding:64px 24px;">
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;text-align:center;box-shadow:var(--shadow-card);">
+    <div style="width:56px;height:56px;border-radius:50%;background:#FDE8E7;color:var(--color-error);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <i data-lucide="alert-triangle" style="width:28px;height:28px;"></i>
+    </div>
+    
+    <h2 style="font-size:24px;color:var(--color-primary);margin-bottom:8px;">Delete Listing?</h2>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;margin-bottom:24px;">
+      Are you sure you want to delete <strong>"{{ item.title }}"</strong>? This action cannot be undone.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-outline">Cancel</a>
+        <button type="submit" class="bb-btn bb-btn-primary" style="background:var(--color-error);border-color:var(--color-error);">
+          Yes, Delete Permanently
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Safety Guidelines - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:840px;padding:56px 24px;">
+
+  <div style="margin-bottom:36px;">
+    <span class="bb-status-pill bb-status-available" style="margin-bottom:8px;">Trust & Safety</span>
+    <h1 style="font-size:36px;color:var(--color-primary);margin-bottom:8px;">Safety Guidelines</h1>
+    <p style="color:var(--color-text-secondary);font-size:16px;">
+      BorrowBuddy is built for safe, respectful, and transparent peer sharing. Please follow these core guidelines.
+    </p>
+  </div>
+
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-subtle);display:flex;flex-direction:column;gap:24px;">
+    <div>
+      <h3 style="font-size:18px;color:var(--color-primary);margin-bottom:6px;">1. Meet in Well-Lit Public or Campus Locations</h3>
+      <p style="font-size:14.5px;color:var(--color-text-primary);line-height:1.7;">
+        Always arrange item handovers and returns in visible campus locations, department foyers, central libraries, or hostel warden offices.
+      </p>
+    </div>
+
+    <div>
+      <h3 style="font-size:18px;color:var(--color-primary);margin-bottom:6px;">2. Complete the QR Verification at Handover</h3>
+      <p style="font-size:14.5px;color:var(--color-text-primary);line-height:1.7;">
+        Both the owner and borrower should test and inspect the item together and complete the digital QR confirmation step before leaving.
+      </p>
+    </div>
+
+    <div>
+      <h3 style="font-size:18px;color:var(--color-primary);margin-bottom:6px;">3. Keep Communications Inside BorrowBuddy</h3>
+      <p style="font-size:14.5px;color:var(--color-text-primary);line-height:1.7;">
+        Use BorrowBuddy in-app messaging for date coordination and condition records. This protects both parties if a dispute or damage claim arises.
+      </p>
+    </div>
+
+    <div>
+      <h3 style="font-size:18px;color:var(--color-primary);margin-bottom:6px;">4. Return Cleanly and On Time</h3>
+      <p style="font-size:14.5px;color:var(--color-text-primary);line-height:1.7;">
+        Prompt return is the foundation of community trust. Late returns impact your TrustScore directly.
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Messages - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:18px;">
+  <h1 style="font-size:24px;color:var(--color-primary);margin:0 0 4px;font-family:var(--font-heading);">Messages</h1>
+  <p style="color:var(--color-text-secondary);font-size:13.5px;margin:0;">Direct peer communication for handovers, dates, and item inquiries.</p>
+</div>
+
+<div class="bb-chat-layout">
+  <!-- Left: Conversation List -->
+  <div class="bb-chat-list">
+    <div class="bb-chat-list-header">
+      <input type="text" id="inbox_search_input" placeholder="Search chats..." class="bb-chat-search">
+    </div>
+
+    <div class="bb-chat-list-items" id="inbox_list_container">
+      {% if conversations %}
+        {% for conv in conversations %}
+          {% with other=conv.other_party %}
+            <a href="{% url 'messaging:conversation' conv.id %}" class="bb-chat-item">
+              <div class="bb-chat-avatar-wrapper">
+                <img src="{{ other.avatar_url }}" alt="{{ other.display_name }}">
+                <span class="bb-chat-online-dot"></span>
+              </div>
+              <div class="bb-chat-item-content">
+                <div class="bb-chat-item-header">
+                  <span class="bb-chat-item-name">{{ other.display_name }}</span>
+                  <span class="bb-chat-item-time">{{ conv.updated_at|date:"M d" }}</span>
+                </div>
+                {% if conv.item %}
+                  <div class="bb-chat-item-itemtag">
+                    {{ conv.item.title|truncatechars:24 }}
+                  </div>
+                {% endif %}
+                <div class="bb-chat-item-preview">
+                  {{ conv.latest_message.content|default:"No messages yet"|truncatechars:28 }}
+                </div>
+              </div>
+            </a>
+          {% endwith %}
+        {% endfor %}
+      {% else %}
+        <div class="bb-chat-no-msg" style="padding:32px 16px;">
+          No active conversations.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right: Placeholder / Select a conversation -->
+  <div class="bb-chat-window" style="align-items:center;justify-content:center;text-align:center;padding:32px;background:#F8F7F2;">
+    <div class="bb-chat-no-msg-icon" style="width:64px;height:64px;margin-bottom:16px;">
+      <i data-lucide="message-square" style="width:30px;height:30px;"></i>
+    </div>
+    <h3 style="font-size:18px;color:var(--color-primary);margin:0 0 6px;font-family:var(--font-heading);">Select a conversation</h3>
+    <p style="font-size:13.5px;max-width:320px;color:var(--color-text-secondary);margin:0 0 16px;">
+      Choose a conversation from the left or click "Chat with Seller" from any listing page to arrange a borrowing.
+    </p>
+    <a href="{% url 'listings:browse' %}" class="bb-btn bb-btn-primary bb-btn-sm">
+      Explore Marketplace &rarr;
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const searchInput = document.getElementById('inbox_search_input');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      const val = searchInput.value.toLowerCase().trim();
+      document.querySelectorAll('.bb-chat-item').forEach(item => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(val) ? 'flex' : 'none';
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

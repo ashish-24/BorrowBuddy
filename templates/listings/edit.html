@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ item.title }} - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:820px;padding:48px 24px;">
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+      <div>
+        <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">Edit Listing: {{ item.title }}</h1>
+        <p style="color:var(--color-text-secondary);font-size:14.5px;">Update specifications, borrowing conditions, or price.</p>
+      </div>
+      <a href="{% url 'listings:delete' item.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" style="color:var(--color-error);border-color:var(--color-error);">
+        <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+        <span>Delete Listing</span>
+      </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Item Title *</label>
+        {{ form.title }}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="bb-form-group">
+          <label class="bb-form-label">Category *</label>
+          {{ form.category }}
+        </div>
+        <div class="bb-form-group">
+          <label class="bb-form-label">Condition *</label>
+          {{ form.condition }}
+        </div>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Description *</label>
+        {{ form.description }}
+      </div>
+
+      <div style="background:var(--color-bg-ivory);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:20px;margin-bottom:20px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="bb-form-group" style="margin-bottom:0;">
+            <label class="bb-form-label">Daily Borrowing Fee (₹)</label>
+            {{ form.daily_price }}
+          </div>
+          <div class="bb-form-group" style="margin-bottom:0;">
+            <label class="bb-form-label">Security Deposit (Optional ₹)</label>
+            {{ form.security_deposit }}
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:10px;">
+          {{ form.is_free }}
+          <label for="id_is_free" style="font-size:14px;font-weight:600;">Offer 100% Free Borrowing</label>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;">
+        <div class="bb-form-group">
+          <label class="bb-form-label">Location / Block *</label>
+          {{ form.location_name }}
+        </div>
+        <div class="bb-form-group">
+          <label class="bb-form-label">Distance (km)</label>
+          {{ form.distance_km }}
+        </div>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Borrowing Rules</label>
+        {{ form.rules }}
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Pickup & Handover Guidelines</label>
+        {{ form.pickup_instructions }}
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Replace Photograph (Optional)</label>
+        {{ form.primary_image }}
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:24px;">
+        <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-outline">Cancel</a>
+        <button type="submit" class="bb-btn bb-btn-primary">Save Changes</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

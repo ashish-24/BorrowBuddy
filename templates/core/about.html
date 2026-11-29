@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:880px;padding:56px 24px;">
+
+  <div style="text-align:center;margin-bottom:48px;">
+    <span class="bb-status-pill bb-status-available" style="margin-bottom:12px;">Our Mission</span>
+    <h1 style="font-size:38px;color:var(--color-primary);margin-bottom:12px;">Don't Buy It. Borrow It.</h1>
+    <p style="color:var(--color-text-secondary);font-size:17px;line-height:1.7;max-width:640px;margin:0 auto;">
+      BorrowBuddy was founded with a simple insight: university students, hostel residents, and working professionals spend huge amounts of money purchasing tools, textbooks, cameras, and gear that end up sitting in drawers 95% of the year.
+    </p>
+  </div>
+
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:40px;box-shadow:var(--shadow-subtle);margin-bottom:40px;">
+    <h2 style="font-size:24px;color:var(--color-primary);margin-bottom:16px;">The Circular Economy Starts on Campus</h2>
+    <p style="font-size:15px;color:var(--color-text-primary);line-height:1.8;margin-bottom:16px;">
+      By connecting students and residents who own useful items with peers who temporarily need them, BorrowBuddy minimizes consumer waste, saves members thousands of rupees, and fosters trusted face-to-face connections.
+    </p>
+    <p style="font-size:15px;color:var(--color-text-primary);line-height:1.8;">
+      Whether you need a scientific calculator for an end-term exam, a power drill to assemble your hostel desk, or a mirrorless camera for a weekend club event, someone in your block already owns it and is happy to share.
+    </p>
+  </div>
+
+  <!-- Core Pillars -->
+  <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:20px;">
+    <div style="background:#FAF9F5;padding:24px;border-radius:var(--radius-lg);border:1px solid var(--color-border);">
+      <i data-lucide="leaf" style="width:28px;height:28px;color:var(--color-primary);margin-bottom:10px;"></i>
+      <h4 style="font-size:17px;margin-bottom:6px;">Sustainability</h4>
+      <p style="font-size:13.5px;color:var(--color-text-secondary);">Reducing unnecessary purchases and carbon emissions through shared goods.</p>
+    </div>
+
+    <div style="background:#FAF9F5;padding:24px;border-radius:var(--radius-lg);border:1px solid var(--color-border);">
+      <i data-lucide="shield-check" style="width:28px;height:28px;color:var(--color-success);margin-bottom:10px;"></i>
+      <h4 style="font-size:17px;margin-bottom:6px;">Mutual Trust</h4>
+      <p style="font-size:13.5px;color:var(--color-text-secondary);">Transparent TrustScores, digital Borrow Passports, and verified QR handovers.</p>
+    </div>
+
+    <div style="background:#FAF9F5;padding:24px;border-radius:var(--radius-lg);border:1px solid var(--color-border);">
+      <i data-lucide="wallet" style="width:28px;height:28px;color:var(--color-accent-terracotta);margin-bottom:10px;"></i>
+      <h4 style="font-size:17px;margin-bottom:6px;">Affordability</h4>
+      <p style="font-size:13.5px;color:var(--color-text-secondary);">Empowering students to access expensive resources for a fraction of retail prices.</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Items - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="padding:36px 24px;">
+
+  <!-- Main Explore Grid: Sidebar Filters + Products -->
+  <div style="display:grid;grid-template-columns:260px 1fr;gap:32px;">
+
+    <!-- Left Filters Panel -->
+    <aside style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:24px;height:fit-content;box-shadow:var(--shadow-subtle);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--color-border);">
+        <h3 style="font-size:18px;font-weight:700;">Filters</h3>
+        <a href="{% url 'listings:explore' %}" style="font-size:13px;color:var(--color-accent-terracotta);font-weight:600;">Clear All</a>
+      </div>
+
+      <form method="get" id="filter-form">
+        <!-- Preserve search query and view mode -->
+        {% if query %}
+          <input type="hidden" name="q" value="{{ query }}">
+        {% endif %}
+        <input type="hidden" name="view" value="{{ view_mode }}">
+
+        <!-- Category Filter -->
+        <div style="margin-bottom:24px;">
+          <label style="display:block;font-size:14px;font-weight:700;color:var(--color-text-primary);margin-bottom:10px;">
+            Category
+          </label>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+              <input type="radio" name="category" value="" {% if not selected_category %}checked{% endif %} onchange="this.form.submit()" style="accent-color:var(--color-primary);">
+              <span>All Categories</span>
+            </label>
+            {% for cat in categories %}
+              <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+                <input type="radio" name="category" value="{{ cat.slug }}" {% if selected_category == cat.slug %}checked{% endif %} onchange="this.form.submit()" style="accent-color:var(--color-primary);">
+                <span>{{ cat.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Location Filter -->
+        <div style="margin-bottom:24px;">
+          <label style="display:block;font-size:14px;font-weight:700;color:var(--color-text-primary);margin-bottom:8px;">
+            Location
+          </label>
+          <select name="location" class="bb-form-control" onchange="this.form.submit()" style="padding:8px 12px;font-size:13.5px;">
+            <option value="all" {% if not location_filter or location_filter == 'all' %}selected{% endif %}>Any Location</option>
+            <option value="LPU Campus" {% if location_filter == 'LPU Campus' %}selected{% endif %}>LPU Campus (Hostels & Blocks)</option>
+            <option value="Phagwara" {% if location_filter == 'Phagwara' %}selected{% endif %}>Phagwara Central</option>
+            <option value="Law Gate" {% if location_filter == 'Law Gate' %}selected{% endif %}>Law Gate Area</option>
+          </select>
+        </div>
+
+        <!-- Distance Range -->
+        <div style="margin-bottom:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <label style="font-size:14px;font-weight:700;">Distance</label>
+            <span style="font-size:12.5px;color:var(--color-primary);font-weight:600;" id="dist-val">
+              Within {{ max_distance|default:"10" }} km
+            </span>
+          </div>
+          <input type="range" name="distance" min="1" max="25" value="{{ max_distance|default:'10' }}" class="bb-form-control" style="padding:0;cursor:pointer;accent-color:var(--color-primary);" oninput="document.getElementById('dist-val').innerText = 'Within ' + this.value + ' km';" onchange="this.form.submit()">
+        </div>
+
+        <!-- Availability Filter -->
+        <div style="margin-bottom:24px;">
+          <label style="display:block;font-size:14px;font-weight:700;color:var(--color-text-primary);margin-bottom:10px;">
+            Availability
+          </label>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+              <input type="radio" name="available" value="" {% if not availability %}checked{% endif %} onchange="this.form.submit()" style="accent-color:var(--color-primary);">
+              <span>Any Time</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+              <input type="radio" name="available" value="yes" {% if availability == 'yes' %}checked{% endif %} onchange="this.form.submit()" style="accent-color:var(--color-primary);">
+              <span>Available Now</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+              <input type="radio" name="available" value="free" {% if availability == 'free' %}checked{% endif %} onchange="this.form.submit()" style="accent-color:var(--color-primary);">
+              <span>Free Borrowing Only</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Sort Select -->
+        <div>
+          <label style="display:block;font-size:14px;font-weight:700;color:var(--color-text-primary);margin-bottom:8px;">
+            Sort By
+          </label>
+          <select name="sort" class="bb-form-control" onchange="this.form.submit()" style="padding:8px 12px;font-size:13.5px;">
+            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest Added</option>
+            <option value="nearest" {% if sort_by == 'nearest' %}selected{% endif %}>Nearest to Me</option>
+            <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+            <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>Most Popular</option>
+          </select>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Right Side: Items Catalog -->
+    <main>
+      <!-- Top Title & View Controls -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px;">
+        <div>
+          <h1 style="font-size:32px;color:var(--color-primary);margin-bottom:4px;">Explore Items</h1>
+          <p style="color:var(--color-text-secondary);font-size:15px;">
+            Find what you need, near you! Showing <strong>{{ total_count }}</strong> available items.
+          </p>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <!-- View Mode Pill Toggle -->
+          <div style="display:flex;background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-pill);padding:3px;">
+            <a href="?{% if query %}q={{ query }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}view=grid" class="bb-btn bb-btn-sm {% if view_mode != 'list' %}bb-btn-primary{% else %}bb-btn-ghost{% endif %}" style="padding:5px 12px;border-radius:var(--radius-pill);">
+              <i data-lucide="layout-grid" style="width:16px;height:16px;"></i>
+              <span>Grid</span>
+            </a>
+            <a href="?{% if query %}q={{ query }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}view=list" class="bb-btn bb-btn-sm {% if view_mode == 'list' %}bb-btn-primary{% else %}bb-btn-ghost{% endif %}" style="padding:5px 12px;border-radius:var(--radius-pill);">
+              <i data-lucide="list" style="width:16px;height:16px;"></i>
+              <span>List</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Input within Explore -->
+      <div style="margin-bottom:28px;">
+        <form method="get" class="bb-search-bar" style="margin:0;max-width:100%;">
+          {% if selected_category %}
+            <input type="hidden" name="category" value="{{ selected_category }}">
+          {% endif %}
+          <div class="bb-search-field">
+            <i data-lucide="search" style="width:18px;height:18px;"></i>
+            <input type="text" name="q" value="{{ query }}" placeholder="Search by item name, camera, book, calculator, tools...">
+          </div>
+          <div class="bb-search-field">
+            <i data-lucide="map-pin" style="width:18px;height:18px;"></i>
+            <input type="text" name="location" value="{{ location_filter }}" placeholder="Campus / Area">
+          </div>
+          <div class="bb-search-field">
+            <i data-lucide="tag" style="width:18px;height:18px;"></i>
+            <select name="sort" onchange="this.form.submit()">
+              <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest</option>
+              <option value="nearest" {% if sort_by == 'nearest' %}selected{% endif %}>Nearest</option>
+              <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>Price: Low</option>
+            </select>
+          </div>
+          <button type="submit" class="bb-btn bb-btn-primary">Find Items</button>
+        </form>
+      </div>
+
+      {% if items %}
+        {% if view_mode == 'list' %}
+          <!-- List View -->
+          <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:40px;">
+            {% for item in items %}
+              <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:18px;display:flex;align-items:center;justify-content:space-between;gap:20px;transition:all var(--transition-fast);box-shadow:var(--shadow-subtle);">
+                <div style="display:flex;align-items:center;gap:18px;">
+                  <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" style="width:90px;height:90px;border-radius:var(--radius-md);object-fit:cover;">
+                  <div>
+                    <span class="bb-status-pill bb-status-available" style="margin-bottom:6px;">{{ item.category.name }}</span>
+                    <h3 style="font-size:18px;margin-bottom:4px;">
+                      <a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a>
+                    </h3>
+                    <div style="font-size:13px;color:var(--color-text-secondary);display:flex;align-items:center;gap:12px;">
+                      <span>★ {{ item.average_rating }}</span>
+                      <span>•</span>
+                      <span><i data-lucide="map-pin" style="width:13px;height:13px;display:inline;"></i> {{ item.distance_km }} km away</span>
+                      <span>•</span>
+                      <span>Owner: {{ item.owner.display_name }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+                  <div class="bb-card-price">{{ item.display_price }}</div>
+                  <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm">
+                    View Details &rarr;
+                  </a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <!-- Grid View matching Reference Image -->
+          <div class="bb-items-grid">
+            {% for item in items %}
+              <div class="bb-card">
+                <div class="bb-card-img-wrap">
+                  <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" class="bb-card-img">
+                  <span class="bb-card-badge-top">
+                    ★ {{ item.average_rating }}
+                  </span>
+                  {% if user.is_authenticated %}
+                    <a href="{% url 'listings:toggle_save' item.slug %}" class="bb-card-fav-btn" title="Save item">
+                      <i data-lucide="heart" style="width:16px;height:16px;"></i>
+                    </a>
+                  {% endif %}
+                </div>
+                <div class="bb-card-body">
+                  <h3 class="bb-card-title">
+                    <a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a>
+                  </h3>
+                  <div class="bb-card-meta">
+                    <span>{{ item.category.name }}</span>
+                    <span>•</span>
+                    <span><i data-lucide="map-pin" style="width:12px;height:12px;display:inline;"></i> {{ item.distance_km }} km</span>
+                  </div>
+                  <div class="bb-card-price-row">
+                    <span class="bb-card-price">{{ item.display_price }}</span>
+                    <span class="bb-status-pill bb-status-available">Available</span>
+                  </div>
+                  <div class="bb-card-footer">
+                    <div class="bb-card-owner">
+                      <img src="{{ item.owner.avatar_url }}" alt="{{ item.owner.display_name }}" class="bb-owner-avatar">
+                      <span style="max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.owner.display_name }}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      {% if user.is_authenticated and user != item.owner %}
+                        <a href="{% url 'messaging:start_chat' item.owner.username %}?item={{ item.id }}" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:6px 9px;" title="Chat with {{ item.owner.display_name }}">
+                          <i data-lucide="message-circle" style="width:14px;height:14px;color:#008069;"></i>
+                        </a>
+                      {% endif %}
+                      <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="padding:6px 12px;font-size:12.5px;">
+                        View &rarr;
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+          <div style="display:flex;justify-content:center;gap:8px;margin-top:20px;">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="bb-btn bb-btn-outline bb-btn-sm">&larr; Previous</a>
+            {% endif %}
+            
+            <span style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;color:var(--color-primary);">
+              Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" class="bb-btn bb-btn-outline bb-btn-sm">Next &rarr;</a>
+            {% endif %}
+          </div>
+        {% endif %}
+
+      {% else %}
+        <!-- Empty State -->
+        <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px 24px;text-align:center;box-shadow:var(--shadow-subtle);">
+          <div style="width:64px;height:64px;border-radius:50%;background:var(--color-sage-light);color:var(--color-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <i data-lucide="package-search" style="width:32px;height:32px;"></i>
+          </div>
+          <h3 style="font-size:22px;color:var(--color-primary);margin-bottom:8px;">No matching items found</h3>
+          <p style="color:var(--color-text-secondary);font-size:15px;max-width:440px;margin:0 auto 24px;">
+            We couldn't find anything matching your filters. Try clearing your search, widening the distance, or list what you have to share!
+          </p>
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;">
+            <a href="{% url 'listings:explore' %}" class="bb-btn bb-btn-outline">Clear Filters</a>
+            <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-primary">List an Item</a>
+          </div>
+        </div>
+      {% endif %}
+
+    </main>
+
+  </div>
+
+</div>
+{% endblock %}

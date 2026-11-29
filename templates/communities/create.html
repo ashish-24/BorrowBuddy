@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Create a Community - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:680px;padding:48px 24px;">
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:36px;box-shadow:var(--shadow-card);">
+    
+    <div style="margin-bottom:28px;">
+      <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:6px;">Create a Borrowing Circle</h1>
+      <p style="color:var(--color-text-secondary);font-size:14.5px;">
+        Start a trusted sharing community for your university department, hostel block, society, or neighbourhood.
+      </p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Community Name *</label>
+        <input type="text" name="name" class="bb-form-control" placeholder="e.g. LPU Robotics Club or Boys Hostel 4 Sharing Circle" required>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Community Type</label>
+        <select name="community_type" class="bb-form-control">
+          <option value="college">College / University Club or Department</option>
+          <option value="hostel">Hostel / Residence Hall</option>
+          <option value="apartment">Apartment / Residential Society</option>
+          <option value="neighborhood">Local Neighbourhood</option>
+          <option value="workplace">Workplace / Co-working Space</option>
+        </select>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">General Location / Campus Block *</label>
+        <input type="text" name="location" class="bb-form-control" placeholder="e.g. LPU Campus, Block 34" value="LPU Campus, Phagwara" required>
+      </div>
+
+      <div class="bb-form-group">
+        <label class="bb-form-label">Description & Rules *</label>
+        <textarea name="description" class="bb-form-control" rows="4" placeholder="Explain what members share, guidelines, and who can join..." required></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:24px;">
+        <a href="{% url 'communities:list' %}" class="bb-btn bb-btn-outline">Cancel</a>
+        <button type="submit" class="bb-btn bb-btn-primary">
+          <i data-lucide="check" style="width:18px;height:18px;"></i>
+          <span>Create Community Circle</span>
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

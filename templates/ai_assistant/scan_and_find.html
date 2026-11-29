@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Scan & Find - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:800px;padding:48px 24px;">
+  
+  <div style="text-align:center;margin-bottom:36px;">
+    <div style="width:64px;height:64px;border-radius:50%;background:var(--color-sage-light);color:var(--color-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <i data-lucide="scan" style="width:32px;height:32px;"></i>
+    </div>
+    <h1 style="font-size:32px;color:var(--color-primary);margin-bottom:8px;">AI Scan & Find</h1>
+    <p style="color:var(--color-text-secondary);font-size:16px;max-width:500px;margin:0 auto;">
+      Upload a photo of an item or gadget you need. Our AI identifies it and matches you with peers sharing it nearby.
+    </p>
+  </div>
+
+  <!-- Upload Box -->
+  <div style="background:var(--color-surface-white);border:2px dashed var(--color-border);border-radius:var(--radius-xl);padding:36px;text-align:center;margin-bottom:40px;">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <i data-lucide="upload-cloud" style="width:48px;height:48px;color:var(--color-primary);margin-bottom:12px;"></i>
+      <h3 style="font-size:18px;margin-bottom:8px;">Upload equipment photo</h3>
+      <p style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:20px;">
+        Works great for calculators, cameras, books, drills, tools, and gym equipment.
+      </p>
+
+      <input type="file" name="scan_image" class="bb-form-control" accept="image/*" required style="max-width:320px;margin:0 auto 20px;">
+      
+      <div>
+        <button type="submit" class="bb-btn bb-btn-primary bb-btn-lg">
+          <i data-lucide="sparkles" style="width:18px;height:18px;"></i>
+          <span>Identify & Match Items</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results Section -->
+  {% if results %}
+    <div style="margin-top:32px;">
+      <div style="background:var(--color-sage-light);border:1px solid var(--color-secondary-sage);padding:18px 24px;border-radius:var(--radius-lg);margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:12px;font-weight:700;color:var(--color-primary);text-transform:uppercase;">AI Recognition Result</span>
+          <h3 style="font-size:20px;color:var(--color-primary);margin-top:2px;">
+            Identified: {{ results.detected_item }} ({{ results.detected_category }})
+          </h3>
+        </div>
+        <span class="bb-status-pill bb-status-available">98% Match Confidence</span>
+      </div>
+
+      <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:16px;">Matching Available Items Nearby</h3>
+      {% if results.matches %}
+        <div class="bb-items-grid">
+          {% for item in results.matches %}
+            <div class="bb-card">
+              <div class="bb-card-img-wrap">
+                <img src="{{ item.primary_image_url }}" alt="{{ item.title }}" class="bb-card-img">
+                <span class="bb-card-badge-top">★ {{ item.average_rating }}</span>
+              </div>
+              <div class="bb-card-body">
+                <h3 class="bb-card-title"><a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a></h3>
+                <div class="bb-card-meta">{{ item.category.name }} • {{ item.distance_km }} km</div>
+                <div class="bb-card-price-row">
+                  <span class="bb-card-price">{{ item.display_price }}</span>
+                  <span class="bb-status-pill bb-status-available">Available</span>
+                </div>
+                <div class="bb-card-footer">
+                  <a href="{% url 'listings:detail' item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="width:100%;">
+                    View Details &rarr;
+                  </a>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size:14px;color:var(--color-text-secondary);text-align:center;padding:24px;">
+          No exact matches currently in the local inventory. Try searching in <a href="{% url 'listings:explore' %}" style="color:var(--color-primary);font-weight:700;">Explore Items</a>.
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

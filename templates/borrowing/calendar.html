@@ -1,0 +1,66 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Borrowing Calendar - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:28px;">
+  <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">Borrowing & Return Calendar</h1>
+  <p style="color:var(--color-text-secondary);font-size:14.5px;">Keep track of active dates, return deadlines, and upcoming handovers.</p>
+</div>
+
+<div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:32px;box-shadow:var(--shadow-card);">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--color-border);">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <i data-lucide="calendar" style="width:24px;height:24px;color:var(--color-primary);"></i>
+      <h3 style="font-size:18px;">Confirmed Events & Deadlines</h3>
+    </div>
+    <div style="display:flex;gap:12px;font-size:13px;">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="width:12px;height:12px;border-radius:50%;background:var(--color-primary);display:inline-block;"></span>
+        Item You Borrowed
+      </span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="width:12px;height:12px;border-radius:50%;background:var(--color-accent-terracotta);display:inline-block;"></span>
+        Your Item Shared
+      </span>
+    </div>
+  </div>
+
+  {% if events %}
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      {% for ev in events %}
+        <div style="border-left:4px solid {% if ev.borrower == user %}var(--color-primary){% else %}var(--color-accent-terracotta){% endif %};background:#FAF9F5;padding:16px 20px;border-radius:0 var(--radius-md) var(--radius-md) 0;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <img src="{{ ev.item.primary_image_url }}" style="width:50px;height:50px;border-radius:var(--radius-sm);object-fit:cover;">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:{% if ev.borrower == user %}var(--color-primary){% else %}var(--color-accent-terracotta){% endif %};text-transform:uppercase;">
+                {% if ev.borrower == user %}You are borrowing this item{% else %}Peer is borrowing from you{% endif %}
+              </div>
+              <h4 style="font-size:16px;margin:2px 0;">{{ ev.item.title }}</h4>
+              <div style="font-size:13px;color:var(--color-text-secondary);">
+                Active Period: <strong>{{ ev.start_date|date:"M d, Y" }} → {{ ev.end_date|date:"M d, Y" }}</strong>
+                {% if ev.borrower == user %}
+                  · Owner: {{ ev.item.owner.display_name }}
+                {% else %}
+                  · Borrower: {{ ev.borrower.display_name }}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:right;">
+            <a href="{% url 'borrowing:request_detail' ev.id %}" class="bb-btn bb-btn-primary bb-btn-sm">
+              Handover Details &rarr;
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="text-align:center;padding:48px 0;color:var(--color-text-secondary);">
+      <i data-lucide="calendar-check" style="width:44px;height:44px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+      <p style="font-size:15px;">No active borrowings scheduled on your calendar currently.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

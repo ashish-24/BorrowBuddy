@@ -1,0 +1,48 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Saved Items - BorrowBuddy{% endblock %}
+
+{% block dash_content %}
+<div style="margin-bottom:28px;">
+  <h1 style="font-size:28px;color:var(--color-primary);margin-bottom:4px;">Saved Items</h1>
+  <p style="color:var(--color-text-secondary);font-size:14.5px;">Items you've bookmarked to borrow later.</p>
+</div>
+
+{% if saved_items %}
+  <div class="bb-items-grid">
+    {% for s in saved_items %}
+      <div class="bb-card">
+        <div class="bb-card-img-wrap">
+          <img src="{{ s.item.primary_image_url }}" alt="{{ s.item.title }}" class="bb-card-img">
+          <span class="bb-card-badge-top">★ {{ s.item.average_rating }}</span>
+          <a href="{% url 'listings:toggle_save' s.item.slug %}" class="bb-card-fav-btn" title="Remove from saved">
+            <i data-lucide="heart" style="width:16px;height:16px;fill:var(--color-accent-terracotta);color:var(--color-accent-terracotta);"></i>
+          </a>
+        </div>
+        <div class="bb-card-body">
+          <h3 class="bb-card-title"><a href="{% url 'listings:detail' s.item.slug %}">{{ s.item.title }}</a></h3>
+          <div class="bb-card-meta">{{ s.item.category.name }} • {{ s.item.distance_km }} km</div>
+          <div class="bb-card-price-row">
+            <span class="bb-card-price">{{ s.item.display_price }}</span>
+            <span class="bb-status-pill bb-status-available">Available</span>
+          </div>
+          <div class="bb-card-footer">
+            <a href="{% url 'listings:detail' s.item.slug %}" class="bb-btn bb-btn-primary bb-btn-sm" style="width:100%;">
+              View & Borrow &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:56px;text-align:center;">
+    <i data-lucide="heart" style="width:48px;height:48px;color:var(--color-secondary-sage);margin-bottom:12px;"></i>
+    <h3 style="font-size:20px;color:var(--color-primary);margin-bottom:8px;">No saved items yet</h3>
+    <p style="color:var(--color-text-secondary);font-size:14.5px;max-width:440px;margin:0 auto 20px;">
+      Explore items nearby and tap the heart icon to save things you might need for upcoming projects.
+    </p>
+    <a href="{% url 'listings:explore' %}" class="bb-btn bb-btn-primary">Explore Items</a>
+  </div>
+{% endif %}
+{% endblock %}

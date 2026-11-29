@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Request #{{ req.id }} - {{ req.item.title }} - BorrowBuddy{% endblock %}
+
+{% block content %}
+<div class="bb-container" style="max-width:920px;padding:40px 24px;">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:4px;">
+        Request #{{ req.id }} · Placed on {{ req.created_at|date:"d M Y, h:i A" }}
+      </div>
+      <h1 style="font-size:28px;color:var(--color-primary);">{{ req.item.title }}</h1>
+    </div>
+
+    <div>
+      {% if req.status == 'pending' %}
+        <span class="bb-status-pill" style="background:#FFF3E0;color:#E65100;font-size:14px;padding:6px 14px;">Pending Approval</span>
+      {% elif req.status == 'accepted' %}
+        <span class="bb-status-pill bb-status-available" style="font-size:14px;padding:6px 14px;">Accepted & Scheduled</span>
+      {% elif req.status == 'borrowed' %}
+        <span class="bb-status-pill" style="background:var(--color-sage-light);color:var(--color-primary);font-size:14px;padding:6px 14px;">Active / In Use</span>
+      {% elif req.status == 'returned' %}
+        <span class="bb-status-pill bb-status-available" style="font-size:14px;padding:6px 14px;">✓ Returned & Completed</span>
+      {% elif req.status == 'rejected' %}
+        <span class="bb-status-pill bb-status-borrowed" style="font-size:14px;padding:6px 14px;">Declined</span>
+      {% elif req.status == 'cancelled' %}
+        <span class="bb-status-pill" style="background:#E2E8F0;color:#64748B;font-size:14px;padding:6px 14px;">Cancelled</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Main Card Grid -->
+  <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:28px;">
+
+    <!-- Left: Transaction Summary & Parties -->
+    <div style="display:flex;flex-direction:column;gap:24px;">
+      
+      <!-- Item & Dates Summary -->
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:24px;box-shadow:var(--shadow-subtle);">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+          <img src="{{ req.item.primary_image_url }}" alt="{{ req.item.title }}" style="width:72px;height:72px;border-radius:var(--radius-md);object-fit:cover;">
+          <div>
+            <h3 style="font-size:17px;margin-bottom:4px;">
+              <a href="{% url 'listings:detail' req.item.slug %}">{{ req.item.title }}</a>
+            </h3>
+            <div style="font-size:13px;color:var(--color-text-secondary);">
+              Category: {{ req.item.category.name }} · Location: {{ req.item.location_name }}
+            </div>
+          </div>
+        </div>
+
+        <div style="background:var(--color-bg-ivory);border-radius:var(--radius-md);padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--color-text-secondary);text-transform:uppercase;">Borrow Period</div>
+            <strong style="font-size:14.5px;color:var(--color-primary);">{{ req.start_date|date:"d M Y" }} → {{ req.end_date|date:"d M Y" }}</strong>
+            <div style="font-size:12px;color:var(--color-text-secondary);">Duration: {{ req.duration_days }} day(s)</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--color-text-secondary);text-transform:uppercase;">Total Pricing</div>
+            <strong style="font-size:18px;color:var(--color-primary);font-family:var(--font-heading);">
+              {% if req.total_price == 0 %}Free Sharing{% else %}₹{{ req.total_price }}{% endif %}
+            </strong>
+            <div style="font-size:12px;color:var(--color-text-muted);">Direct peer settlement</div>
+          </div>
+        </div>
+
+        <div style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:8px;">
+          <strong>Pickup Preference:</strong> {{ req.get_collection_preference_display }}
+        </div>
+        {% if req.message %}
+          <div style="font-size:13.5px;color:var(--color-text-secondary);background:#fff;border:1px solid var(--color-border);padding:12px;border-radius:var(--radius-sm);">
+            <strong>Message from Borrower:</strong> "{{ req.message }}"
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Parties Involved Card -->
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:24px;box-shadow:var(--shadow-subtle);">
+        <h4 style="font-size:16px;margin-bottom:16px;color:var(--color-primary);">Sharing Participants</h4>
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <!-- Owner -->
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="{{ req.item.owner.avatar_url }}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">
+            <div>
+              <div style="font-size:11.5px;color:var(--color-text-muted);text-transform:uppercase;">Owner</div>
+              <strong style="font-size:14px;">{{ req.item.owner.display_name }}</strong>
+              <div style="font-size:12px;color:var(--color-success);">TrustScore: {{ req.item.owner.trust_score }}%</div>
+            </div>
+          </div>
+
+          <!-- Borrower -->
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="{{ req.borrower.avatar_url }}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">
+            <div>
+              <div style="font-size:11.5px;color:var(--color-text-muted);text-transform:uppercase;">Borrower</div>
+              <strong style="font-size:14px;">{{ req.borrower.display_name }}</strong>
+              <div style="font-size:12px;color:var(--color-success);">TrustScore: {{ req.borrower.trust_score }}%</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--color-border);text-align:center;">
+          {% if is_owner %}
+            <a href="{% url 'messaging:start_chat' req.borrower.username %}?request={{ req.id }}" class="bb-btn bb-btn-outline bb-btn-sm">
+              <i data-lucide="message-square" style="width:16px;height:16px;"></i>
+              <span>Direct Chat with {{ req.borrower.first_name|default:req.borrower.username }}</span>
+            </a>
+          {% else %}
+            <a href="{% url 'messaging:start_chat' req.item.owner.username %}?request={{ req.id }}" class="bb-btn bb-btn-outline bb-btn-sm">
+              <i data-lucide="message-square" style="width:16px;height:16px;"></i>
+              <span>Direct Chat with {{ req.item.owner.first_name|default:req.item.owner.username }}</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right: Handover & QR Verification Protocols (From Section 13!) -->
+    <div>
+      <div style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:28px;box-shadow:var(--shadow-card);text-align:center;">
+        
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;">
+          <i data-lucide="qr-code" style="width:22px;height:22px;color:var(--color-primary);"></i>
+          <h3 style="font-size:18px;color:var(--color-primary);">Secure Handover Protocol</h3>
+        </div>
+
+        {% if req.status == 'pending' %}
+          <div style="padding:24px 12px;color:var(--color-text-secondary);font-size:14px;">
+            <p>This request is awaiting owner approval.</p>
+            {% if is_owner %}
+              <div style="display:flex;gap:10px;margin-top:20px;">
+                <form action="{% url 'borrowing:request_action' req.id 'accept' %}" method="post" style="flex:1;">
+                  {% csrf_token %}
+                  <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;">Accept Request</button>
+                </form>
+                <form action="{% url 'borrowing:request_action' req.id 'reject' %}" method="post" style="flex:1;">
+                  {% csrf_token %}
+                  <button type="submit" class="bb-btn bb-btn-outline" style="width:100%;color:var(--color-error);border-color:var(--color-error);">Decline</button>
+                </form>
+              </div>
+            {% elif is_borrower %}
+              <form action="{% url 'borrowing:request_action' req.id 'cancel' %}" method="post" style="margin-top:20px;">
+                {% csrf_token %}
+                <button type="submit" class="bb-btn bb-btn-outline bb-btn-sm">Cancel Request</button>
+              </form>
+            {% endif %}
+          </div>
+
+        {% elif req.status in 'accepted,ready_for_pickup' %}
+          <!-- Pickup QR Step -->
+          <div style="margin:16px 0;">
+            <div style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:12px;">
+              {% if is_owner %}
+                Present this QR code to the borrower upon item handover:
+              {% else %}
+                Scan or verify this QR with the owner when collecting the item:
+              {% endif %}
+            </div>
+
+            <div style="background:#FAF9F5;padding:16px;border-radius:var(--radius-lg);display:inline-block;border:1px solid var(--color-border);margin-bottom:12px;">
+              <img src="{{ handover_qr }}" alt="Pickup QR Code" style="width:180px;height:180px;margin:0 auto;">
+            </div>
+
+            <div style="font-size:12px;color:var(--color-text-muted);margin-bottom:16px;">
+              Verification Token: <code>{{ req.handover_code }}</code>
+            </div>
+
+            <form action="{% url 'borrowing:confirm_handover' req.id %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;">
+                <i data-lucide="check-circle" style="width:18px;height:18px;"></i>
+                <span>Confirm Handover & Start Borrowing</span>
+              </button>
+            </form>
+          </div>
+
+        {% elif req.status in 'borrowed,return_requested' %}
+          <!-- Return QR Step -->
+          <div style="margin:16px 0;" id="return-qr">
+            <span class="bb-status-pill bb-status-available" style="margin-bottom:12px;">Active in Borrower Possession</span>
+            <div style="font-size:13.5px;color:var(--color-text-secondary);margin:12px 0;">
+              Item due on <strong>{{ req.end_date|date:"d M Y" }}</strong>. Use this Return QR when returning the item:
+            </div>
+
+            <div style="background:#FAF9F5;padding:16px;border-radius:var(--radius-lg);display:inline-block;border:1px solid var(--color-border);margin-bottom:12px;">
+              <img src="{{ return_qr }}" alt="Return QR Code" style="width:180px;height:180px;margin:0 auto;">
+            </div>
+
+            <div style="font-size:12px;color:var(--color-text-muted);margin-bottom:16px;">
+              Return Token: <code>{{ req.return_code }}</code>
+            </div>
+
+            <form action="{% url 'borrowing:confirm_return' req.id %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;">
+                <i data-lucide="check-check" style="width:18px;height:18px;"></i>
+                <span>Confirm Item Return</span>
+              </button>
+            </form>
+          </div>
+
+        {% elif req.status == 'returned' %}
+          <div style="padding:24px 12px;">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--color-sage-light);color:var(--color-success);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+              <i data-lucide="award" style="width:28px;height:28px;"></i>
+            </div>
+            <h4 style="font-size:18px;color:var(--color-primary);margin-bottom:6px;">Transaction Completed!</h4>
+            <p style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:18px;">
+              Item was returned safely and logged into its Borrow Passport.
+            </p>
+            <a href="{% url 'reviews:leave_review' req.id %}" class="bb-btn bb-btn-terracotta" style="width:100%;">
+              <i data-lucide="star" style="width:16px;height:16px;"></i>
+              <span>Leave a Peer Review</span>
+            </a>
+          </div>
+
+        {% else %}
+          <p style="padding:24px;font-size:14px;color:var(--color-text-muted);">
+            This borrowing request is closed.
+          </p>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
