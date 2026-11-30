@@ -4,6 +4,8 @@ Django settings for BorrowBuddy project.
 
 from pathlib import Path
 import os
+import shutil
+from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -73,12 +75,38 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if DATABASE_URL:
+    _db_url = urlparse(DATABASE_URL)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': _db_url.path.lstrip('/'),
+            'USER': _db_url.username or '',
+            'PASSWORD': _db_url.password or '',
+            'HOST': _db_url.hostname or '',
+            'PORT': _db_url.port or '5432',
+        }
     }
-}
+elif os.environ.get('VERCEL'):
+    _tmp_db = Path('/tmp/db.sqlite3')
+    _bundled_db = BASE_DIR / 'db.sqlite3'
+    if not _tmp_db.exists() and _bundled_db.exists():
+        shutil.copy2(_bundled_db, _tmp_db)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': _tmp_db,
+        }
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},

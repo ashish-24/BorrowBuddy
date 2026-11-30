@@ -14,7 +14,6 @@ env/
 local_settings.py
 
 # Database
-db.sqlite3
 db.sqlite3-journal
 
 # Environment variables and secrets
