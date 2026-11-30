@@ -2,8 +2,8 @@ from django.shortcuts import render, redirect
 from listings.models import Item, Category
 from communities.models import Community
 from borrowing.models import BorrowRequest
-from accounts.models import User
-from django.db.models import Count, Sum
+from reviews.models import Review
+from core.metrics import calculate_money_saved, get_platform_metrics
 
 
 def home_view(request):
@@ -13,23 +13,15 @@ def home_view(request):
     ).select_related('owner', 'category').order_by('-is_featured', '-created_at')[:5]
 
     popular_communities = Community.objects.all()[:4]
-
-    # Live platform metrics
-    total_items = max(Item.objects.count(), 1)
-    successful_borrowings = max(BorrowRequest.objects.filter(status='returned').count(), 1)
-    money_saved = max(successful_borrowings * 1200, 3200)
-    members_count = max(User.objects.count(), 1)
+    metrics = get_platform_metrics()
+    latest_review = Review.objects.select_related('reviewer', 'reviewee').order_by('-created_at').first()
 
     context = {
         'categories': categories,
         'featured_items': featured_items,
         'popular_communities': popular_communities,
-        'metrics': {
-            'items_shared': total_items,
-            'successful_borrowings': successful_borrowings,
-            'money_saved': money_saved,
-            'members': members_count,
-        }
+        'metrics': metrics,
+        'latest_review': latest_review,
     }
     return render(request, 'core/home.html', context)
 
@@ -63,19 +55,21 @@ def terms_view(request):
 
 
 def impact_tracker_view(request):
-    # Personal & platform impact
-    total_borrows = BorrowRequest.objects.filter(status='returned').count()
-    total_savings = total_borrows * 1200
+    # Personal & platform impact from live DB records
+    returned_qs = BorrowRequest.objects.filter(status='returned')
+    total_borrows = returned_qs.count()
+    total_savings = calculate_money_saved(returned_qs)
     total_co2 = round(total_borrows * 3.5, 1)
 
     user_impact = None
     if request.user.is_authenticated:
-        u_borrows = request.user.borrow_requests_made.filter(status='returned').count()
+        u_returned_qs = request.user.borrow_requests_made.filter(status='returned')
+        u_borrows = u_returned_qs.count()
         u_lent = request.user.items.filter(borrow_requests__status='returned').distinct().count()
         user_impact = {
             'borrows': u_borrows,
             'lent': u_lent,
-            'savings': u_borrows * 1200,
+            'savings': calculate_money_saved(u_returned_qs),
             'co2': round(u_borrows * 3.5, 1)
         }
 

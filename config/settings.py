@@ -109,5 +109,9 @@ GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 # Email backend (console for development)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
-# CSRF trusted origins for development
-CSRF_TRUSTED_ORIGINS = ['http://127.0.0.1:8000', 'http://localhost:8000']
+# CSRF trusted origins
+CSRF_TRUSTED_ORIGINS = [
+    'http://127.0.0.1:8000',
+    'http://localhost:8000',
+    'https://*.vercel.app',
+]

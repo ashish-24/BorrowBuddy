@@ -102,5 +102,25 @@
     {% endif %}
   </div>
 
+  <!-- Community Members (Live from DB) -->
+  <div id="members" style="margin-top:40px;">
+    <h2 style="font-size:22px;color:var(--color-primary);margin-bottom:16px;">Community Members ({{ community.member_count }})</h2>
+    {% if memberships %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:14px;">
+        {% for m in memberships %}
+          <a href="{% url 'accounts:public_profile' m.user.username %}" style="background:var(--color-surface-white);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-subtle);">
+            <img src="{{ m.user.avatar_url }}" alt="{{ m.user.display_name }}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+            <div style="min-width:0;">
+              <div style="font-size:14px;font-weight:700;color:var(--color-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.user.display_name }}</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);text-transform:capitalize;">{{ m.role }} • @{{ m.user.username }}</div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--color-text-secondary);font-size:14px;">No members have joined this circle yet.</p>
+    {% endif %}
+  </div>
+
 </div>
 {% endblock %}

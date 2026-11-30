@@ -1,9 +1,7 @@
-from listings.models import Category, Item
-from borrowing.models import BorrowRequest
+from listings.models import Category
 from notifications.models import Notification
 from messaging.models import Message
-from accounts.models import User
-from django.db.models import Sum
+from core.metrics import calculate_money_saved, get_platform_metrics
 
 
 def borrowbuddy_context(request):
@@ -29,11 +27,11 @@ def borrowbuddy_context(request):
             is_read=False
         ).exclude(sender=request.user).count()
 
-        # User personal impact
-        borrows_completed = request.user.borrow_requests_made.filter(status='returned').count()
+        # User personal impact from live DB records
+        user_returned_qs = request.user.borrow_requests_made.filter(status='returned')
+        borrows_completed = user_returned_qs.count()
         items_lent = request.user.items.filter(borrow_requests__status='returned').distinct().count()
-        # Money saved estimation: average replacement cost avoided ~₹1,200 per borrowed item
-        savings = borrows_completed * 1200
+        savings = calculate_money_saved(user_returned_qs)
         co2 = round(borrows_completed * 3.5, 1)  # 3.5kg CO2 avoided per avoided purchase
         
         user_impact = {
@@ -44,11 +42,7 @@ def borrowbuddy_context(request):
         }
 
     # Platform-wide live metrics (calculated from actual database records)
-    total_items = Item.objects.filter(is_available=True, is_paused=False).count()
-    successful_borrows = BorrowRequest.objects.filter(status='returned').count()
-    total_members = User.objects.count()
-    # Live estimated money saved across community
-    platform_savings = successful_borrows * 1200
+    live_metrics = get_platform_metrics()
 
     return {
         'nav_categories': categories,
@@ -56,10 +50,10 @@ def borrowbuddy_context(request):
         'unread_messages_count': unread_messages,
         'user_impact': user_impact,
         'platform_metrics': {
-            'total_items': max(total_items, 1),
-            'successful_borrows': max(successful_borrows, 1),
-            'money_saved': max(platform_savings, 3200),
-            'total_members': max(total_members, 1),
+            'total_items': live_metrics['available_items'],
+            'successful_borrows': live_metrics['successful_borrowings'],
+            'money_saved': live_metrics['money_saved'],
+            'total_members': live_metrics['members'],
         },
         'brand_tagline': "Don't Buy It. Borrow It.",
     }

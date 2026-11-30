@@ -36,10 +36,10 @@
           <p class="bb-comm-desc">{{ comm.description|truncatechars:110 }}</p>
 
           <div class="bb-comm-footer">
-            <span class="bb-comm-members">
+            <a href="{% url 'communities:detail' comm.slug %}#members" class="bb-comm-members" style="text-decoration:none;">
               <i data-lucide="users" style="width:14px;height:14px;display:inline;"></i>
               {{ comm.member_count }} members · {{ comm.items_count }} items
-            </span>
+            </a>
 
             {% if user.is_authenticated %}
               <a href="{% url 'communities:detail' comm.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:5px 14px;font-size:12.5px;">

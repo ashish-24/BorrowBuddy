@@ -8,6 +8,37 @@ document.addEventListener('DOMContentLoaded', () => {
     window.lucide.createIcons();
   }
 
+  // Mobile navigation drawer toggle
+  const mobileMenuBtn = document.getElementById('bb_mobile_menu_btn');
+  const mobileNav = document.getElementById('bb_mobile_nav');
+  const mobileIconOpen = document.getElementById('bb_mobile_menu_icon_open');
+  const mobileIconClose = document.getElementById('bb_mobile_menu_icon_close');
+  if (mobileMenuBtn && mobileNav) {
+    const setMenuOpen = (isOpen) => {
+      mobileNav.classList.toggle('is-open', isOpen);
+      mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (mobileIconOpen) mobileIconOpen.style.display = isOpen ? 'none' : 'block';
+      if (mobileIconClose) mobileIconClose.style.display = isOpen ? 'block' : 'none';
+    };
+
+    mobileMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(!mobileNav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (mobileNav.classList.contains('is-open') && !mobileNav.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileNav.classList.contains('is-open')) {
+        setMenuOpen(false);
+      }
+    });
+  }
+
   // Toast / alert auto dismissal
   const alerts = document.querySelectorAll('.bb-alert-dismissible');
   alerts.forEach(alert => {

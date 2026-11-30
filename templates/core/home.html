@@ -35,7 +35,7 @@
             <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
             <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
           </svg>
-          <span>Sharing starts with your community. Over 10,000+ students and neighbours connected.</span>
+          <span>Sharing starts with your community. {{ metrics.members }} students and neighbours connected.</span>
         </div>
       </div>
 
@@ -240,28 +240,28 @@
           </span>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" class="bb-keep-grid">
           <div style="border-right:1px solid var(--color-border);padding-right:12px;">
             <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
-              {{ metrics.items_shared }}+
+              {{ metrics.items_shared }}
             </div>
             <div style="font-size:12.5px;color:var(--color-text-secondary);">Items Shared</div>
           </div>
           <div>
             <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
-              {{ metrics.successful_borrowings }}+
+              {{ metrics.successful_borrowings }}
             </div>
             <div style="font-size:12.5px;color:var(--color-text-secondary);">Successful Borrowings</div>
           </div>
           <div style="border-right:1px solid var(--color-border);padding-right:12px;padding-top:14px;border-top:1px solid var(--color-border);">
             <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
-              ₹{{ metrics.money_saved|intcomma }}+
+              ₹{{ metrics.money_saved|intcomma }}
             </div>
             <div style="font-size:12.5px;color:var(--color-text-secondary);">Money Saved</div>
           </div>
           <div style="padding-top:14px;border-top:1px solid var(--color-border);">
             <div style="font-size:26px;font-weight:800;color:var(--color-primary);font-family:var(--font-heading);">
-              {{ metrics.members }}+
+              {{ metrics.members }}
             </div>
             <div style="font-size:12.5px;color:var(--color-text-secondary);">Community Members</div>
           </div>
@@ -269,15 +269,29 @@
       </div>
 
       <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--color-border);display:flex;align-items:center;gap:12px;">
-        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" style="width:38px;height:38px;border-radius:50%;object-fit:cover;">
-        <div>
-          <p style="font-size:12.5px;color:var(--color-text-primary);margin:0;font-style:italic;">
-            "BorrowBuddy saved me ₹15,000 on camera rentals for my final year media project!"
-          </p>
-          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">
-            <strong>Priya Sharma</strong> · College Student (Demo Testimonial)
+        {% if latest_review %}
+          <img src="{{ latest_review.reviewer.avatar_url }}" alt="{{ latest_review.reviewer.display_name }}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+          <div>
+            <p style="font-size:12.5px;color:var(--color-text-primary);margin:0;font-style:italic;">
+              "{{ latest_review.comment }}"
+            </p>
+            <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">
+              <strong>{{ latest_review.reviewer.display_name }}</strong> · {{ latest_review.rating }}★ Verified Community Review
+            </div>
           </div>
-        </div>
+        {% else %}
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--color-sage-light);color:var(--color-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i data-lucide="message-circle" style="width:18px;height:18px;"></i>
+          </div>
+          <div>
+            <p style="font-size:12.5px;color:var(--color-text-primary);margin:0;">
+              No community reviews yet — borrow or share an item to leave the first verified review!
+            </p>
+            <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">
+              Live reviews from completed borrowings appear here automatically.
+            </div>
+          </div>
+        {% endif %}
       </div>
     </div>
 

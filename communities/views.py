@@ -27,9 +27,12 @@ def community_detail_view(request, slug):
             is_member = True
             is_admin = (membership.role == 'admin')
 
+    memberships = community.memberships.select_related('user').order_by('-joined_at')
+
     return render(request, 'communities/detail.html', {
         'community': community,
         'items': items,
+        'memberships': memberships,
         'is_member': is_member,
         'is_admin': is_admin,
         'announcements': community.announcements.all()[:5],

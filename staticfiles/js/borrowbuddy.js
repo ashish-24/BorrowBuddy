@@ -8,6 +8,37 @@ document.addEventListener('DOMContentLoaded', () => {
     window.lucide.createIcons();
   }
 
+  // Mobile navigation drawer toggle
+  const mobileMenuBtn = document.getElementById('bb_mobile_menu_btn');
+  const mobileNav = document.getElementById('bb_mobile_nav');
+  const mobileIconOpen = document.getElementById('bb_mobile_menu_icon_open');
+  const mobileIconClose = document.getElementById('bb_mobile_menu_icon_close');
+  if (mobileMenuBtn && mobileNav) {
+    const setMenuOpen = (isOpen) => {
+      mobileNav.classList.toggle('is-open', isOpen);
+      mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (mobileIconOpen) mobileIconOpen.style.display = isOpen ? 'none' : 'block';
+      if (mobileIconClose) mobileIconClose.style.display = isOpen ? 'block' : 'none';
+    };
+
+    mobileMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(!mobileNav.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (mobileNav.classList.contains('is-open') && !mobileNav.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileNav.classList.contains('is-open')) {
+        setMenuOpen(false);
+      }
+    });
+  }
+
   // Toast / alert auto dismissal
   const alerts = document.querySelectorAll('.bb-alert-dismissible');
   alerts.forEach(alert => {
@@ -54,6 +85,232 @@ document.addEventListener('DOMContentLoaded', () => {
   const aiInput = document.getElementById('bb_ai_input');
   const aiChatArea = document.getElementById('bb_ai_chat_area');
   const aiVoiceBtn = document.getElementById('bb_ai_voice_btn');
+  const aiResetBtn = document.getElementById('bb_ai_reset_btn');
+
+  // Reset Modal elements
+  const resetModal = document.getElementById('bb_reset_modal');
+  const resetCancelBtn = document.getElementById('bb_reset_cancel_btn');
+  const resetConfirmBtn = document.getElementById('bb_reset_confirm_btn');
+
+  // AI Free API Key Settings Drawer
+  const aiSettingsToggle = document.getElementById('bb_ai_settings_toggle');
+  const aiKeyDrawer = document.getElementById('bb_ai_key_drawer');
+  const aiKeyInput = document.getElementById('bb_ai_key_input');
+  const aiKeySaveBtn = document.getElementById('bb_ai_key_save_btn');
+  const aiKeyTestBtn = document.getElementById('bb_ai_key_test_btn');
+  const aiKeyClearBtn = document.getElementById('bb_ai_key_clear_btn');
+  const aiKeyMsg = document.getElementById('bb_ai_key_msg');
+  const aiStatusBadge = document.getElementById('bb_ai_status_badge');
+  const aiKeyMasked = document.getElementById('bb_ai_key_masked');
+
+  let historyLoaded = false;
+
+  async function loadChatHistory() {
+    if (!aiChatArea || historyLoaded) return;
+    try {
+      const res = await fetch('/ai/assistant/history/');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.messages && data.messages.length > 0) {
+          aiChatArea.innerHTML = '';
+          data.messages.forEach(m => {
+            const bubble = document.createElement('div');
+            bubble.className = m.role === 'user' ? 'bb-msg-bubble bb-msg-outgoing' : 'bb-msg-bubble bb-msg-incoming';
+            bubble.style.fontSize = '13.5px';
+            bubble.innerHTML = m.content_html || m.content;
+            aiChatArea.appendChild(bubble);
+          });
+          aiChatArea.scrollTop = aiChatArea.scrollHeight;
+          if (window.lucide) window.lucide.createIcons();
+        }
+        historyLoaded = true;
+      }
+    } catch (e) {
+      // offline or unauthenticated
+    }
+  }
+
+  if (aiSettingsToggle && aiKeyDrawer) {
+    aiSettingsToggle.addEventListener('click', () => {
+      aiKeyDrawer.style.display = aiKeyDrawer.style.display === 'none' ? 'block' : 'none';
+    });
+  }
+
+  if (aiKeySaveBtn && aiKeyInput) {
+    aiKeySaveBtn.addEventListener('click', async () => {
+      const keyVal = aiKeyInput.value.trim();
+      if (!keyVal) {
+        if (aiKeyMsg) {
+          aiKeyMsg.style.display = 'block';
+          aiKeyMsg.style.color = '#C45E56';
+          aiKeyMsg.textContent = 'Please enter an API key.';
+        }
+        return;
+      }
+      aiKeySaveBtn.disabled = true;
+      aiKeySaveBtn.textContent = 'Verifying...';
+
+      try {
+        const res = await fetch('/ai/key/save/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          body: JSON.stringify({ action: 'save', gemini_key: keyVal })
+        });
+        const data = await res.json();
+        if (aiKeyMsg) {
+          aiKeyMsg.style.display = 'block';
+          aiKeyMsg.style.color = data.status === 'saved' ? '#43876A' : '#C45E56';
+          aiKeyMsg.textContent = data.message || 'Key processed';
+        }
+        if (data.status === 'saved') {
+          if (aiStatusBadge) aiStatusBadge.textContent = '⚡ Free Gemini 2.0 Connected';
+          if (aiKeyMasked && data.masked) aiKeyMasked.textContent = data.masked;
+          if (aiKeyClearBtn) aiKeyClearBtn.style.display = 'inline-block';
+          if (aiKeyTestBtn) aiKeyTestBtn.style.display = 'inline-block';
+          aiKeyInput.value = '';
+          setTimeout(() => {
+            if (aiKeyDrawer) aiKeyDrawer.style.display = 'none';
+            if (aiKeyMsg) aiKeyMsg.style.display = 'none';
+          }, 1500);
+        }
+      } catch (err) {
+        if (aiKeyMsg) {
+          aiKeyMsg.style.display = 'block';
+          aiKeyMsg.style.color = '#C45E56';
+          aiKeyMsg.textContent = 'Failed to save key. Please try again.';
+        }
+      } finally {
+        aiKeySaveBtn.disabled = false;
+        aiKeySaveBtn.textContent = 'Save';
+      }
+    });
+  }
+
+  if (aiKeyTestBtn) {
+    aiKeyTestBtn.addEventListener('click', async () => {
+      aiKeyTestBtn.disabled = true;
+      aiKeyTestBtn.textContent = 'Testing...';
+      try {
+        const res = await fetch('/ai/key/save/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          body: JSON.stringify({ action: 'validate', gemini_key: 'saved_key' })
+        });
+        const data = await res.json();
+        if (aiKeyMsg) {
+          aiKeyMsg.style.display = 'block';
+          aiKeyMsg.style.color = data.valid ? '#43876A' : '#C45E56';
+          aiKeyMsg.textContent = (data.valid ? '✓ ' : '✗ ') + data.message;
+        }
+      } catch (e) {
+        if (aiKeyMsg) {
+          aiKeyMsg.style.display = 'block';
+          aiKeyMsg.style.color = '#C45E56';
+          aiKeyMsg.textContent = 'Error testing API key.';
+        }
+      } finally {
+        aiKeyTestBtn.disabled = false;
+        aiKeyTestBtn.textContent = 'Test';
+      }
+    });
+  }
+
+  if (aiKeyClearBtn) {
+    aiKeyClearBtn.addEventListener('click', async () => {
+      if (!confirm('Remove your Gemini API key? BorrowBuddy will revert to the built-in smart engine.')) return;
+      aiKeyClearBtn.disabled = true;
+      try {
+        const res = await fetch('/ai/key/save/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          body: JSON.stringify({ action: 'remove' })
+        });
+        const data = await res.json();
+        if (aiKeyInput) aiKeyInput.value = '';
+        if (aiKeyMasked) aiKeyMasked.textContent = 'No key saved';
+        if (aiStatusBadge) aiStatusBadge.textContent = '🌱 Free Smart Engine Active';
+        if (aiKeyMsg) {
+          aiKeyMsg.style.display = 'block';
+          aiKeyMsg.style.color = '#43876A';
+          aiKeyMsg.textContent = 'Switched to Built-in Smart Engine.';
+        }
+        setTimeout(() => {
+          if (aiKeyDrawer) aiKeyDrawer.style.display = 'none';
+          if (aiKeyMsg) aiKeyMsg.style.display = 'none';
+        }, 1500);
+      } catch (err) {
+        // ignore
+      } finally {
+        aiKeyClearBtn.disabled = false;
+      }
+    });
+  }
+
+  // Reset Chat History Popup
+  if (aiResetBtn && resetModal) {
+    aiResetBtn.addEventListener('click', () => {
+      resetModal.style.display = 'flex';
+      if (window.lucide) window.lucide.createIcons();
+    });
+  }
+
+  if (resetCancelBtn && resetModal) {
+    resetCancelBtn.addEventListener('click', () => {
+      resetModal.style.display = 'none';
+    });
+  }
+
+  if (resetModal) {
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) {
+        resetModal.style.display = 'none';
+      }
+    });
+  }
+
+  if (resetConfirmBtn) {
+    resetConfirmBtn.addEventListener('click', async () => {
+      resetConfirmBtn.disabled = true;
+      resetConfirmBtn.textContent = 'Resetting...';
+
+      try {
+        const res = await fetch('/ai/assistant/reset/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+        const data = await res.json();
+        if (resetModal) resetModal.style.display = 'none';
+
+        const initialHtml = `<div class="bb-msg-bubble bb-msg-incoming" style="font-size:13.5px;">👋 Hi! I'm your local BorrowBuddy AI Assistant. I can search our inventory, recommend gear, suggest fair prices, or explain safe handovers.<br><br>Ask me anything or tap one of the chips above!</div>`;
+        if (aiChatArea) aiChatArea.innerHTML = initialHtml;
+
+        const hubChatArea = document.getElementById('hub_chat_area');
+        if (hubChatArea) {
+          hubChatArea.innerHTML = `<div class="bb-msg-bubble bb-msg-incoming" style="font-size:14px;">👋 Hi! I can help you locate items available around your campus, recommend gear, estimate rental costs, or explain our QR handover process.<br><br>What are you looking to borrow today?</div>`;
+        }
+
+        historyLoaded = true;
+        alert('Chat history has been permanently deleted.');
+      } catch (err) {
+        alert('Error resetting chat history.');
+      } finally {
+        resetConfirmBtn.disabled = false;
+        resetConfirmBtn.textContent = 'Yes, Reset Chat';
+      }
+    });
+  }
 
   // Quick Chips in Assistant Modal
   document.querySelectorAll('.bb-quick-chip').forEach(chip => {
@@ -155,7 +412,10 @@ document.addEventListener('DOMContentLoaded', () => {
     aiTrigger.addEventListener('click', () => {
       const isVisible = aiModal.style.display === 'flex';
       aiModal.style.display = isVisible ? 'none' : 'flex';
-      if (!isVisible && aiInput) aiInput.focus();
+      if (!isVisible) {
+        loadChatHistory();
+        if (aiInput) aiInput.focus();
+      }
     });
   }
 

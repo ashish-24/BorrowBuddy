@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   
   <!-- BorrowBuddy Design System -->
-  <link rel="stylesheet" href="{% static 'css/borrowbuddy.css' %}">
+  <link rel="stylesheet" href="{% static 'css/borrowbuddy.css' %}?v=6">
   
   {% block extra_css %}{% endblock %}
 </head>
@@ -47,7 +47,7 @@
       </nav>
 
       <div class="bb-nav-actions">
-        <a href="{% url 'listings:explore' %}" class="bb-btn-ghost" title="Search">
+        <a href="{% url 'listings:explore' %}" class="bb-btn-ghost bb-hide-mobile" title="Search">
           <i data-lucide="search" style="width:20px;height:20px;"></i>
         </a>
 
@@ -67,22 +67,70 @@
             {% endif %}
           </a>
 
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
             <a href="{% url 'accounts:dashboard' %}" style="display:flex;align-items:center;gap:8px;">
-              <img src="{{ user.avatar_url }}" alt="{{ user.display_name }}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--color-primary);">
-              <span style="font-size:14px;font-weight:600;display:none;display:sm-inline;">{{ user.username }}</span>
+              <img src="{{ user.avatar_url }}" alt="{{ user.display_name }}" style="width:34px;height:34px;min-width:34px;min-height:34px;flex-shrink:0;border-radius:50%;object-fit:cover;border:2px solid var(--color-primary);">
+              <span class="bb-hide-mobile" style="font-size:14px;font-weight:600;">{{ user.username }}</span>
             </a>
           </div>
 
-          <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-terracotta">
+          <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-terracotta bb-hide-mobile">
             <i data-lucide="plus-circle" style="width:17px;height:17px;"></i>
             <span>List an Item</span>
           </a>
         {% else %}
-          <a href="{% url 'accounts:login' %}" class="bb-btn bb-btn-outline bb-btn-sm">Log In</a>
-          <a href="{% url 'accounts:register' %}" class="bb-btn bb-btn-primary bb-btn-sm">Sign Up</a>
-          <a href="{% url 'accounts:login' %}?next={% url 'listings:create' %}" class="bb-btn bb-btn-terracotta bb-btn-sm">List an Item</a>
+          <a href="{% url 'accounts:login' %}" class="bb-btn bb-btn-outline bb-btn-sm bb-hide-mobile">Log In</a>
+          <a href="{% url 'accounts:register' %}" class="bb-btn bb-btn-primary bb-btn-sm bb-hide-mobile">Sign Up</a>
+          <a href="{% url 'accounts:login' %}?next={% url 'listings:create' %}" class="bb-btn bb-btn-terracotta bb-btn-sm bb-hide-mobile">List an Item</a>
         {% endif %}
+
+        <button type="button" class="bb-mobile-menu-btn" id="bb_mobile_menu_btn" aria-label="Toggle navigation menu" aria-expanded="false">
+          <i data-lucide="menu" id="bb_mobile_menu_icon_open" style="width:22px;height:22px;"></i>
+          <i data-lucide="x" id="bb_mobile_menu_icon_close" style="width:22px;height:22px;display:none;"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="bb-mobile-nav" id="bb_mobile_nav">
+      <div class="bb-container" style="display:flex;flex-direction:column;gap:4px;padding-top:12px;padding-bottom:18px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-text-muted);padding:4px 12px 6px;">Menu</div>
+        <a href="{% url 'listings:explore' %}" class="bb-mobile-nav-link">
+          <span class="bb-mobile-nav-label"><i data-lucide="compass" style="width:18px;height:18px;color:var(--color-primary);"></i> Explore Items</span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--color-text-muted);"></i>
+        </a>
+        <a href="{% url 'ai_assistant:hub' %}" class="bb-mobile-nav-link" style="color:var(--color-primary);font-weight:700;">
+          <span class="bb-mobile-nav-label"><i data-lucide="sparkles" style="width:18px;height:18px;color:var(--color-accent-terracotta);"></i> AI Hub</span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--color-text-muted);"></i>
+        </a>
+        <a href="{% url 'core:how_it_works' %}" class="bb-mobile-nav-link">
+          <span class="bb-mobile-nav-label"><i data-lucide="help-circle" style="width:18px;height:18px;color:var(--color-primary);"></i> How It Works</span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--color-text-muted);"></i>
+        </a>
+        <a href="{% url 'communities:list' %}" class="bb-mobile-nav-link">
+          <span class="bb-mobile-nav-label"><i data-lucide="users" style="width:18px;height:18px;color:var(--color-primary);"></i> Communities</span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--color-text-muted);"></i>
+        </a>
+        <a href="{% url 'core:about' %}" class="bb-mobile-nav-link">
+          <span class="bb-mobile-nav-label"><i data-lucide="info" style="width:18px;height:18px;color:var(--color-primary);"></i> About</span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--color-text-muted);"></i>
+        </a>
+
+        <div style="border-top:1px solid var(--color-border);margin-top:8px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+          {% if user.is_authenticated %}
+            <a href="{% url 'accounts:dashboard' %}" class="bb-btn bb-btn-outline" style="width:100%;justify-content:center;">Dashboard</a>
+            <a href="{% url 'listings:create' %}" class="bb-btn bb-btn-terracotta" style="width:100%;justify-content:center;">
+              <i data-lucide="plus-circle" style="width:17px;height:17px;"></i>
+              <span>List an Item</span>
+            </a>
+          {% else %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" class="bb-keep-grid">
+              <a href="{% url 'accounts:login' %}" class="bb-btn bb-btn-outline" style="justify-content:center;">Log In</a>
+              <a href="{% url 'accounts:register' %}" class="bb-btn bb-btn-primary" style="justify-content:center;">Sign Up</a>
+            </div>
+            <a href="{% url 'accounts:login' %}?next={% url 'listings:create' %}" class="bb-btn bb-btn-terracotta" style="width:100%;justify-content:center;">List an Item</a>
+          {% endif %}
+        </div>
       </div>
     </div>
   </header>
@@ -106,10 +154,8 @@
 
   <!-- AI Assistant Floating Trigger & Enhanced Modal -->
   <div class="bb-ai-pill-widget">
-    <button class="bb-ai-trigger" id="bb_ai_trigger" type="button">
-      <i data-lucide="sparkles" style="width:18px;height:18px;color:var(--color-accent-terracotta);"></i>
-      <span>BorrowBuddy Assistant</span>
-      <span class="bb-ai-badge">Free AI</span>
+    <button class="bb-ai-trigger" id="bb_ai_trigger" type="button" title="BorrowBuddy Assistant (Free AI)" aria-label="Open BorrowBuddy Assistant">
+      <i data-lucide="bot" style="width:24px;height:24px;"></i>
     </button>
   </div>
 
@@ -272,15 +318,15 @@
           <h5>Live Community Impact</h5>
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div>
-              <div style="font-size:20px;font-weight:800;color:#fff;">{{ platform_metrics.total_items }}+</div>
+              <div style="font-size:20px;font-weight:800;color:#fff;">{{ platform_metrics.total_items }}</div>
               <div style="font-size:12px;color:var(--color-secondary-sage);">Available Items Listed</div>
             </div>
             <div>
-              <div style="font-size:20px;font-weight:800;color:#fff;">₹{{ platform_metrics.money_saved|default:"3200" }}+</div>
+              <div style="font-size:20px;font-weight:800;color:#fff;">₹{{ platform_metrics.money_saved }}</div>
               <div style="font-size:12px;color:var(--color-secondary-sage);">Estimated Money Saved</div>
             </div>
             <div>
-              <div style="font-size:20px;font-weight:800;color:#fff;">{{ platform_metrics.total_members }}+</div>
+              <div style="font-size:20px;font-weight:800;color:#fff;">{{ platform_metrics.total_members }}</div>
               <div style="font-size:12px;color:var(--color-secondary-sage);">Active Peer Members</div>
             </div>
           </div>
@@ -298,10 +344,43 @@
     </div>
   </footer>
 
+  <!-- Mobile App Bottom Tab Bar (visible only on mobile <= 768px) -->
+  <nav class="bb-mobile-bottom-nav" aria-label="Mobile navigation">
+    <a href="{% url 'core:home' %}" class="bb-bottom-tab {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">
+      <i data-lucide="home" style="width:20px;height:20px;"></i>
+      <span>Home</span>
+    </a>
+    <a href="{% url 'listings:explore' %}" class="bb-bottom-tab {% if request.resolver_match.url_name == 'explore' %}is-active{% endif %}">
+      <i data-lucide="compass" style="width:20px;height:20px;"></i>
+      <span>Explore</span>
+    </a>
+    <a href="{% if user.is_authenticated %}{% url 'listings:create' %}{% else %}{% url 'accounts:login' %}?next={% url 'listings:create' %}{% endif %}" class="bb-bottom-tab bb-bottom-tab-cta">
+      <span class="bb-bottom-tab-plus">
+        <i data-lucide="plus" style="width:22px;height:22px;"></i>
+      </span>
+      <span>Share</span>
+    </a>
+    <a href="{% url 'ai_assistant:hub' %}" class="bb-bottom-tab {% if request.resolver_match.app_name == 'ai_assistant' %}is-active{% endif %}">
+      <i data-lucide="sparkles" style="width:20px;height:20px;"></i>
+      <span>AI Hub</span>
+    </a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'accounts:dashboard' %}" class="bb-bottom-tab {% if request.resolver_match.app_name == 'accounts' %}is-active{% endif %}">
+        <i data-lucide="user" style="width:20px;height:20px;"></i>
+        <span>Account</span>
+      </a>
+    {% else %}
+      <a href="{% url 'accounts:login' %}" class="bb-bottom-tab {% if request.resolver_match.app_name == 'accounts' %}is-active{% endif %}">
+        <i data-lucide="log-in" style="width:20px;height:20px;"></i>
+        <span>Log In</span>
+      </a>
+    {% endif %}
+  </nav>
+
   <!-- Lucide Icons & Leaflet JS -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="{% static 'js/borrowbuddy.js' %}"></script>
+  <script src="{% static 'js/borrowbuddy.js' %}?v=5"></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>
