@@ -926,12 +926,13 @@ img {
 
 .bb-form-control {
   width: 100%;
-  padding: 11px 16px;
+  padding: 13px 16px;
+  min-height: 46px;
   background: var(--color-surface-white);
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
   font-family: var(--font-body);
-  font-size: 14.5px;
+  font-size: 15px;
   color: var(--color-text-primary);
   outline: none;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);

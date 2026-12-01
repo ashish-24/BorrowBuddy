@@ -21,6 +21,10 @@ class RegistrationForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['username'].widget.attrs.update({'class': 'bb-form-control', 'placeholder': 'Choose username'})
+        if 'password1' in self.fields:
+            self.fields['password1'].widget.attrs.update({'class': 'bb-form-control', 'placeholder': 'Create a strong password'})
+        if 'password2' in self.fields:
+            self.fields['password2'].widget.attrs.update({'class': 'bb-form-control', 'placeholder': 'Confirm your password'})
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
