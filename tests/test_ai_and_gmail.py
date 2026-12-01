@@ -243,7 +243,7 @@ class GmailRegistrationAndVerificationTests(TestCase):
             self.assertNotEqual(res.status_code, 302)
             self.assertEqual(User.objects.filter(email=em).count(), 0)
 
-    def test_valid_gmail_registration_triggers_otp(self):
+    def test_valid_gmail_registration_logs_in_directly(self):
         valid_email = "borrowbuddy.test@gmail.com"
         res = self.client.post(reverse('accounts:register'), {
             'username': 'gooduser',
@@ -254,24 +254,17 @@ class GmailRegistrationAndVerificationTests(TestCase):
             'password2': 'ComplexPassword123!'
         })
         self.assertEqual(res.status_code, 302)
-        self.assertRedirects(res, reverse('accounts:verify_otp'))
+        self.assertRedirects(res, reverse('accounts:dashboard'))
 
-        # User is created but unverified and inactive
+        # User is created, active, and verified immediately without OTP
         user = User.objects.get(email=valid_email)
-        self.assertFalse(user.is_email_verified)
-        self.assertFalse(user.is_active)
+        self.assertTrue(user.is_email_verified)
+        self.assertTrue(user.is_active)
+        self.assertEqual(EmailOTP.objects.filter(email=valid_email).count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(int(self.client.session['_auth_user_id']), user.id)
 
-        # Email OTP was generated
-        otp_record = EmailOTP.objects.filter(email=valid_email, is_used=False).first()
-        self.assertIsNotNone(otp_record)
-        self.assertEqual(len(otp_record.otp), 6)
-
-        # Email was dispatched
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(otp_record.otp, mail.outbox[0].body)
-
-    def test_unverified_user_cannot_login(self):
-        # Register user
+    def test_legacy_unverified_user_can_login_without_otp(self):
         user = User.objects.create_user(
             username="unverifiedguy",
             email="unverifiedguy@gmail.com",
@@ -284,42 +277,14 @@ class GmailRegistrationAndVerificationTests(TestCase):
             'username': 'unverifiedguy',
             'password': 'Password123!'
         })
-        # Must redirect to verify-otp and NOT log in
         self.assertEqual(res.status_code, 302)
-        self.assertRedirects(res, reverse('accounts:verify_otp'))
-        self.assertNotIn('_auth_user_id', self.client.session)
-
-    def test_correct_otp_verifies_and_logs_in_user(self):
-        user = User.objects.create_user(
-            username="otpverifyme",
-            email="otpverifyme@gmail.com",
-            password="Password123!",
-            is_email_verified=False,
-            is_active=False
-        )
-        otp = EmailOTP.objects.create(email=user.email, otp="765432")
-
-        # Set session as if redirected from register
-        session = self.client.session
-        session['pending_user_id'] = user.id
-        session.save()
-
-        # Submit wrong OTP
-        wrong_res = self.client.post(reverse('accounts:verify_otp'), {'otp': '111111'})
-        self.assertEqual(wrong_res.status_code, 200)
-        user.refresh_from_db()
-        self.assertFalse(user.is_email_verified)
-
-        # Submit correct OTP
-        correct_res = self.client.post(reverse('accounts:verify_otp'), {'otp': '765432'})
-        self.assertEqual(correct_res.status_code, 302)
-        self.assertRedirects(correct_res, reverse('accounts:dashboard'))
-
+        self.assertRedirects(res, reverse('accounts:dashboard'))
         user.refresh_from_db()
         self.assertTrue(user.is_email_verified)
         self.assertTrue(user.is_active)
-        otp.refresh_from_db()
-        self.assertTrue(otp.is_used)
-
-        # User is authenticated in session
         self.assertEqual(int(self.client.session['_auth_user_id']), user.id)
+
+    def test_verify_otp_route_redirects_to_login(self):
+        res = self.client.get(reverse('accounts:verify_otp'))
+        self.assertEqual(res.status_code, 302)
+        self.assertRedirects(res, reverse('accounts:login'))
