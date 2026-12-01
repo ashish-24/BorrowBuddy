@@ -58,7 +58,7 @@
       <!-- Search Input -->
       <div class="bb-search-field">
         <i data-lucide="search" style="width:19px;height:19px;"></i>
-        <input type="text" name="q" placeholder="What are you looking for? (e.g. calculator, drill, camera)">
+        <input type="text" name="q" placeholder="Search items (e.g. calculator, drill, camera)">
       </div>
 
       <!-- Location Filter -->
@@ -125,8 +125,8 @@
       </a>
     </div>
 
-    <!-- Layout Grid: 4-5 Featured Items Cards + 1 How It Works Card -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));gap:20px;align-items:stretch;">
+    <!-- Layout Grid: Featured Items Cards + How It Works Card -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:20px;align-items:stretch;">
       
       {% for item in featured_items %}
         <div class="bb-card">
@@ -145,10 +145,10 @@
             <h3 class="bb-card-title">
               <a href="{% url 'listings:detail' item.slug %}">{{ item.title }}</a>
             </h3>
-            <div class="bb-card-meta">
+            <div class="bb-card-meta" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span>{{ item.category.name }}</span>
-              <span>•</span>
-              <span><i data-lucide="map-pin" style="width:12px;height:12px;display:inline;"></i> {{ item.distance_km }} km</span>
+              <span style="opacity:0.5;">·</span>
+              <span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="map-pin" style="width:12px;height:12px;"></i> {{ item.distance_km }} km</span>
             </div>
             <div class="bb-card-price-row">
               <span class="bb-card-price">{{ item.display_price }}</span>
