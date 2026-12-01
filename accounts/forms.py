@@ -1,4 +1,3 @@
-import re
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from .models import User
@@ -9,8 +8,7 @@ class RegistrationForm(UserCreationForm):
     last_name = forms.CharField(max_length=50, required=True, widget=forms.TextInput(attrs={'class': 'bb-form-control', 'placeholder': 'Last Name'}))
     email = forms.EmailField(
         required=True,
-        widget=forms.EmailInput(attrs={'class': 'bb-form-control', 'placeholder': 'yourname@gmail.com'}),
-        help_text="Only personal Gmail addresses ending in @gmail.com are supported."
+        widget=forms.EmailInput(attrs={'class': 'bb-form-control', 'placeholder': 'you@example.com'})
     )
     phone_number = forms.CharField(max_length=20, required=False, widget=forms.TextInput(attrs={'class': 'bb-form-control', 'placeholder': '+91 98765 43210'}))
     city = forms.CharField(max_length=100, required=False, initial="Phagwara", widget=forms.TextInput(attrs={'class': 'bb-form-control'}))
@@ -29,21 +27,8 @@ class RegistrationForm(UserCreationForm):
         if not email:
             raise forms.ValidationError("Email address is required.")
 
-        # Strict Gmail validation
-        # Must strictly end in @gmail.com and conform to valid username rules
-        gmail_pattern = r'^[a-z0-9][a-z0-9\._-]*[a-z0-9]@gmail\.com$'
-        if not email.endswith('@gmail.com'):
-            raise forms.ValidationError("Registration is restricted to official Gmail accounts (@gmail.com). Unsupported email domain.")
-
-        if not re.match(gmail_pattern, email):
-            raise forms.ValidationError("Please provide a valid Gmail address (e.g., yourname@gmail.com).")
-
-        username_part = email[:-10]
-        if len(username_part) < 6 or len(username_part) > 30:
-            raise forms.ValidationError("Gmail username must be between 6 and 30 characters.")
-
         if User.objects.filter(email=email).exists():
-            raise forms.ValidationError("An account with this Gmail address already exists. Please log in.")
+            raise forms.ValidationError("An account with this email address already exists. Please log in.")
 
         return email
 

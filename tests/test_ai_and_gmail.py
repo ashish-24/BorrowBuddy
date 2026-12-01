@@ -220,28 +220,36 @@ class GmailRegistrationAndVerificationTests(TestCase):
     def setUp(self):
         self.client = Client()
 
-    def test_reject_non_gmail_addresses(self):
-        # Non-gmail addresses must be rejected
-        invalid_emails = [
-            'student@yahoo.com',
-            'user@outlook.com',
-            'test@hotmail.com',
-            'college@lpu.in',
-            'fake@gmail.com.co',
-            'invalid@gmail',
+    def test_accept_any_valid_email_without_length_limit(self):
+        valid_emails = [
+            'a@yahoo.com',
+            'abc@lpu.in',
+            'very.long.email.username.over.thirty.characters@outlook.com',
         ]
-        for em in invalid_emails:
+        for idx, em in enumerate(valid_emails):
+            self.client.logout()
             res = self.client.post(reverse('accounts:register'), {
-                'username': f'user_{em[:5]}',
+                'username': f'user_{idx}',
                 'first_name': 'Test',
                 'last_name': 'User',
                 'email': em,
-                'password': 'ComplexPassword123!',
+                'password1': 'ComplexPassword123!',
                 'password2': 'ComplexPassword123!'
             })
-            # Form should fail and not redirect to OTP page
-            self.assertNotEqual(res.status_code, 302)
-            self.assertEqual(User.objects.filter(email=em).count(), 0)
+            self.assertEqual(res.status_code, 302)
+            self.assertTrue(User.objects.filter(email=em).exists())
+
+        self.client.logout()
+        bad_res = self.client.post(reverse('accounts:register'), {
+            'username': 'bad_email_user',
+            'first_name': 'Test',
+            'last_name': 'User',
+            'email': 'invalid@gmail',
+            'password1': 'ComplexPassword123!',
+            'password2': 'ComplexPassword123!'
+        })
+        self.assertNotEqual(bad_res.status_code, 302)
+        self.assertFalse(User.objects.filter(email='invalid@gmail').exists())
 
     def test_valid_gmail_registration_logs_in_directly(self):
         valid_email = "borrowbuddy.test@gmail.com"
