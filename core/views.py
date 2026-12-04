@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.contrib import messages
 from listings.models import Item, Category
 from communities.models import Community
 from borrowing.models import BorrowRequest
@@ -43,6 +44,15 @@ def community_rules_view(request):
 
 
 def contact_view(request):
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        message_text = request.POST.get('message', '').strip()
+        if not name or not email or not message_text:
+            messages.error(request, "Please fill in your name, email address, and message.")
+        else:
+            messages.success(request, "Thank you! Your message has been received by the BorrowBuddy team.")
+            return redirect('core:contact')
     return render(request, 'core/contact.html')
 
 

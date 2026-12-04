@@ -110,12 +110,16 @@ def request_detail_view(request, request_id):
     handover_qr = generate_qr_code_base64(borrow_req.handover_code)
     return_qr = generate_qr_code_base64(borrow_req.return_code)
 
+    from reviews.models import Review
+    has_reviewed = Review.objects.filter(borrow_request=borrow_req, reviewer=request.user).exists()
+
     context = {
         'req': borrow_req,
         'is_owner': is_owner,
         'is_borrower': is_borrower,
         'handover_qr': handover_qr,
         'return_qr': return_qr,
+        'has_reviewed': has_reviewed,
     }
     return render(request, 'borrowing/request_detail.html', context)
 

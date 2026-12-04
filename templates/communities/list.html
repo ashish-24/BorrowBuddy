@@ -41,15 +41,9 @@
               {{ comm.member_count }} members · {{ comm.items_count }} items
             </a>
 
-            {% if user.is_authenticated %}
-              <a href="{% url 'communities:detail' comm.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:5px 14px;font-size:12.5px;">
-                View Circle
-              </a>
-            {% else %}
-              <a href="{% url 'accounts:login' %}" class="bb-btn bb-btn-outline bb-btn-sm">
-                Join
-              </a>
-            {% endif %}
+            <a href="{% url 'communities:detail' comm.slug %}" class="bb-btn bb-btn-outline bb-btn-sm" style="padding:5px 14px;font-size:12.5px;">
+              View Circle
+            </a>
           </div>
         </div>
       </div>

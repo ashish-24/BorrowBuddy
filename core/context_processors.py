@@ -1,3 +1,4 @@
+from django.db.models import Q
 from listings.models import Category
 from notifications.models import Notification
 from messaging.models import Message
@@ -23,7 +24,7 @@ def borrowbuddy_context(request):
         unread_notifications = Notification.objects.filter(recipient=request.user, is_read=False).count()
         # Count unread messages in conversations where user is participant
         unread_messages = Message.objects.filter(
-            conversation__in=request.user.conversations_started.all() | request.user.conversations_received.all(),
+            Q(conversation__user1=request.user) | Q(conversation__user2=request.user),
             is_read=False
         ).exclude(sender=request.user).count()
 

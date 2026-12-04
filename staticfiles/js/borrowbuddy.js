@@ -59,15 +59,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function calculateBookingTotal() {
     if (!startDateInput || !endDateInput || !dailyRateElem) return;
+    if (startDateInput.value) {
+      endDateInput.min = startDateInput.value;
+      if (endDateInput.value && endDateInput.value < startDateInput.value) {
+        endDateInput.value = startDateInput.value;
+      }
+    }
+    if (!startDateInput.value || !endDateInput.value) return;
     const start = new Date(startDateInput.value);
     const end = new Date(endDateInput.value);
     const rate = parseFloat(dailyRateElem.dataset.rate || 0);
 
-    if (start && end && end >= start) {
+    if (!isNaN(start) && !isNaN(end) && end >= start) {
       const diffTime = Math.abs(end - start);
       const diffDays = Math.max(Math.ceil(diffTime / (1000 * 60 * 60 * 24)), 1);
       const total = diffDays * rate;
-      if (totalPriceElem) totalPriceElem.textContent = `₹${total.toLocaleString('en-IN')}`;
+      if (totalPriceElem) totalPriceElem.textContent = rate === 0 ? 'Free' : `₹${total.toLocaleString('en-IN')}`;
       if (totalDaysElem) totalDaysElem.textContent = `${diffDays} day${diffDays > 1 ? 's' : ''}`;
     }
   }
@@ -109,7 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!aiChatArea || historyLoaded) return;
     try {
       const res = await fetch('/ai/assistant/history/');
-      if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && !res.redirected && ct.includes('application/json')) {
         const data = await res.json();
         if (data.messages && data.messages.length > 0) {
           aiChatArea.innerHTML = '';
@@ -151,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
       aiKeySaveBtn.textContent = 'Verifying...';
 
       try {
-        const res = await fetch('/ai/key/save/', {
+        let res = await fetch('/ai/key/save/', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -159,6 +167,17 @@ document.addEventListener('DOMContentLoaded', () => {
           },
           body: JSON.stringify({ action: 'save', gemini_key: keyVal })
         });
+        let ct = res.headers.get('content-type') || '';
+        if (res.redirected || !ct.includes('application/json')) {
+          res = await fetch('/ai/settings/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ gemini_key: keyVal })
+          });
+        }
         const data = await res.json();
         if (aiKeyMsg) {
           aiKeyMsg.style.display = 'block';

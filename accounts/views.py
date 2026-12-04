@@ -114,6 +114,7 @@ def login_view(request):
 
 def logout_view(request):
     if request.method == 'POST':
+        request.session.pop('_bb_user_snapshot', None)
         logout(request)
         messages.info(request, "You have been logged out safely.")
     return redirect('core:home')

@@ -25,21 +25,25 @@ class VercelSessionUserSyncMiddleware:
         if not uid or not snap:
             return
 
-        User = get_user_model()
-        try:
-            if User.objects.filter(pk=uid).exists():
-                return
-        except Exception:
-            return
-
         username = snap.get('username')
         email = snap.get('email')
         if not username or not email:
             return
 
-        user = User.objects.filter(username=username).first() or User.objects.filter(email=email).first()
+        User = get_user_model()
+        try:
+            existing_by_pk = User.objects.filter(pk=uid).first()
+            if existing_by_pk and existing_by_pk.username == username:
+                return
+        except Exception:
+            return
+
+        user = (
+            User.objects.filter(username=username).first()
+            or User.objects.filter(email=email).first()
+        )
         if not user:
-            user = User(
+            kwargs = dict(
                 username=username,
                 email=email,
                 password=snap.get('password', ''),
@@ -51,7 +55,15 @@ class VercelSessionUserSyncMiddleware:
                 is_email_verified=snap.get('is_email_verified', True),
                 is_active=snap.get('is_active', True),
             )
+            if existing_by_pk is None:
+                try:
+                    kwargs['pk'] = int(uid)
+                except (TypeError, ValueError):
+                    pass
+            user = User(**kwargs)
             user.save()
 
         request.session['_auth_user_id'] = str(user.pk)
         request.session['_auth_user_hash'] = user.get_session_auth_hash()
+        request.session.setdefault('_auth_user_backend', 'django.contrib.auth.backends.ModelBackend')
+        request.session.modified = True

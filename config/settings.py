@@ -159,3 +159,9 @@ CSRF_TRUSTED_ORIGINS = [
     'http://localhost:8000',
     'https://*.vercel.app',
 ]
+for _vercel_host_env in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+    _vercel_host = os.environ.get(_vercel_host_env, '').strip()
+    if _vercel_host:
+        _origin = _vercel_host if _vercel_host.startswith('http') else f'https://{_vercel_host}'
+        if _origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_origin)

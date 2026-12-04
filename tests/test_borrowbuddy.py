@@ -247,3 +247,43 @@ class BorrowBuddyWorkflowTests(TestCase):
             dash_res = self.client.get(reverse('accounts:dashboard'))
             self.assertEqual(dash_res.status_code, 200)
             self.assertContains(dash_res, 'Welcome back, Vercel!')
+
+            # Simulate pk collision on another serverless instance (different user occupies pk)
+            u = User.objects.get(username='verceluser')
+            old_pk = u.pk
+            u.delete()
+            User.objects.create_user(
+                id=old_pk,
+                username='collision_user',
+                email='collision@example.com',
+                password='password123',
+            )
+            home_res2 = self.client.get(reverse('core:home'))
+            self.assertEqual(home_res2.status_code, 200)
+            self.assertContains(home_res2, 'verceluser')
+
+    def test_contact_form_and_item_validation(self):
+        res = self.client.post(reverse('core:contact'), {
+            'name': 'Ashish',
+            'email': 'ashish@example.com',
+            'topic': 'General Support',
+            'message': 'Testing contact form submission.',
+        })
+        self.assertEqual(res.status_code, 302)
+        self.assertRedirects(res, reverse('core:contact'))
+
+        self.client.login(username='testowner', password='password123')
+        bad_item_res = self.client.post(reverse('listings:create'), {
+            'title': 'Bad Duration Item',
+            'category': self.category.id,
+            'description': 'Test description',
+            'condition': 'good',
+            'daily_price': '50',
+            'security_deposit': '100',
+            'location_name': 'LPU Campus',
+            'distance_km': '1.0',
+            'min_duration_days': '5',
+            'max_duration_days': '2',
+        })
+        self.assertEqual(bad_item_res.status_code, 200)
+        self.assertContains(bad_item_res, 'Maximum duration must be greater than or equal to minimum duration.')

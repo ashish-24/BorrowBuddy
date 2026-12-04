@@ -212,10 +212,16 @@
             <p style="font-size:13.5px;color:var(--color-text-secondary);margin-bottom:18px;">
               Item was returned safely and logged into its Borrow Passport.
             </p>
-            <a href="{% url 'reviews:leave_review' req.id %}" class="bb-btn bb-btn-terracotta" style="width:100%;">
-              <i data-lucide="star" style="width:16px;height:16px;"></i>
-              <span>Leave a Peer Review</span>
-            </a>
+            {% if has_reviewed %}
+              <span class="bb-btn bb-btn-outline" style="width:100%;cursor:default;color:var(--color-success);border-color:var(--color-success);">
+                ✓ Review Submitted
+              </span>
+            {% else %}
+              <a href="{% url 'reviews:leave_review' req.id %}" class="bb-btn bb-btn-terracotta" style="width:100%;">
+                <i data-lucide="star" style="width:16px;height:16px;"></i>
+                <span>Leave a Peer Review</span>
+              </a>
+            {% endif %}
           </div>
 
         {% else %}

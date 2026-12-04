@@ -16,7 +16,7 @@
           <img src="{{ b.item.primary_image_url }}" alt="{{ b.item.title }}" style="width:72px;height:72px;border-radius:var(--radius-md);object-fit:cover;">
           <div>
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
-              <span class="bb-status-pill {% if b.status == 'returned' %}bb-status-available{% elif b.status == 'pending' %}bb-status-borrowed{% else %}bb-status-available{% endif %}">
+              <span class="bb-status-pill {% if b.status == 'returned' or b.status == 'accepted' or b.status == 'borrowed' %}bb-status-available{% else %}bb-status-borrowed{% endif %}">
                 {{ b.get_status_display }}
               </span>
               <span style="font-size:12px;color:var(--color-text-muted);">Request #{{ b.id }}</span>
