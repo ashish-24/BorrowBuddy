@@ -1,3 +1,4 @@
+import os
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
@@ -11,6 +12,23 @@ from borrowing.models import BorrowRequest
 from core.metrics import calculate_money_saved
 from listings.models import Item
 from reviews.models import Review
+
+
+def _sync_session_user_snapshot(request, user):
+    """Store a compact user snapshot in the signed session cookie for serverless SQLite."""
+    if os.environ.get('VERCEL') and not os.environ.get('DATABASE_URL'):
+        request.session['_bb_user_snapshot'] = {
+            'username': user.username,
+            'email': user.email,
+            'password': user.password,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'city': user.city,
+            'general_location': user.general_location,
+            'trust_score': user.trust_score,
+            'is_email_verified': user.is_email_verified,
+            'is_active': user.is_active,
+        }
 
 
 def _get_safe_next_url(request, default='accounts:dashboard'):
@@ -38,6 +56,7 @@ def register_view(request):
             user.recalculate_trust_score()
 
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            _sync_session_user_snapshot(request, user)
             messages.success(request, f"Welcome to BorrowBuddy, {user.first_name or user.username}!")
             return redirect(next_url)
         else:
@@ -67,6 +86,7 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
+            _sync_session_user_snapshot(request, user)
             messages.success(request, f"Welcome back, {user.first_name or user.username}!")
             return redirect(redirect_to)
         else:
@@ -79,6 +99,7 @@ def login_view(request):
                     candidate.is_active = True
                     candidate.save(update_fields=['is_email_verified', 'is_active'])
                     login(request, candidate, backend='django.contrib.auth.backends.ModelBackend')
+                    _sync_session_user_snapshot(request, candidate)
                     messages.success(request, f"Welcome back, {candidate.first_name or candidate.username}!")
                     return redirect(redirect_to)
             except Exception:
@@ -147,6 +168,7 @@ def profile_view(request):
         if form.is_valid():
             form.save()
             request.user.recalculate_trust_score()
+            _sync_session_user_snapshot(request, request.user)
             messages.success(request, "Your profile has been updated successfully.")
             return redirect('accounts:profile')
     else:

@@ -213,3 +213,37 @@ class BorrowBuddyWorkflowTests(TestCase):
         save_res = self.client.get(reverse('listings:toggle_save', kwargs={'slug': self.item.slug}))
         self.assertEqual(save_res.status_code, 302)
         self.assertRedirects(save_res, reverse('listings:detail', kwargs={'slug': self.item.slug}))
+
+    def test_vercel_serverless_instance_switch_keeps_new_user_logged_in(self):
+        import os
+        from unittest.mock import patch
+        from django.test import override_settings
+
+        with patch.dict(os.environ, {'VERCEL': '1'}, clear=False), \
+             override_settings(SESSION_ENGINE='django.contrib.sessions.backends.signed_cookies'):
+            os.environ.pop('DATABASE_URL', None)
+            reg_res = self.client.post(reverse('accounts:register'), {
+                'username': 'verceluser',
+                'first_name': 'Vercel',
+                'last_name': 'Tester',
+                'email': 'verceluser@example.com',
+                'password1': 'ComplexPass123!',
+                'password2': 'ComplexPass123!',
+            })
+            self.assertEqual(reg_res.status_code, 302)
+
+            # Simulate hitting a fresh serverless instance whose /tmp/db.sqlite3 doesn't have the new user
+            User.objects.filter(username='verceluser').delete()
+
+            # Clicking front page / explore / dashboard should restore the user & stay logged in
+            home_res = self.client.get(reverse('core:home'))
+            self.assertEqual(home_res.status_code, 200)
+            self.assertContains(home_res, 'verceluser')
+
+            explore_res = self.client.get(reverse('listings:explore'))
+            self.assertEqual(explore_res.status_code, 200)
+            self.assertContains(explore_res, 'verceluser')
+
+            dash_res = self.client.get(reverse('accounts:dashboard'))
+            self.assertEqual(dash_res.status_code, 200)
+            self.assertContains(dash_res, 'Welcome back, Vercel!')
