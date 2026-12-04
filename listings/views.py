@@ -191,7 +191,10 @@ def toggle_save_item_view(request, slug):
         messages.info(request, f"Removed '{item.title}' from saved items.")
     else:
         messages.success(request, f"Saved '{item.title}' to your saved items.")
-    return redirect(request.META.get('HTTP_REFERER', 'listings:detail'))
+    referer = request.META.get('HTTP_REFERER')
+    if referer:
+        return redirect(referer)
+    return redirect('listings:detail', slug=item.slug)
 
 
 @login_required

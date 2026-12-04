@@ -12,16 +12,30 @@
 
     <form method="post" novalidate>
       {% csrf_token %}
-      <input type="hidden" name="next" value="{{ next }}">
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <div style="color:var(--color-error);background:#fde8e7;border:1px solid #f9c0bc;padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:16px;font-weight:600;">
+          {{ form.non_field_errors|striptags }}
+        </div>
+      {% endif %}
 
       <div class="bb-form-group">
-        <label class="bb-form-label" for="id_username">Username</label>
+        <label class="bb-form-label" for="id_username">{{ form.username.label }}</label>
         {{ form.username }}
+        {% if form.username.errors %}
+          <div style="color:var(--color-error);font-size:12.5px;margin-top:4px;font-weight:600;">{{ form.username.errors|striptags }}</div>
+        {% endif %}
       </div>
 
       <div class="bb-form-group">
-        <label class="bb-form-label" for="id_password">Password</label>
+        <label class="bb-form-label" for="id_password">{{ form.password.label }}</label>
         {{ form.password }}
+        {% if form.password.errors %}
+          <div style="color:var(--color-error);font-size:12.5px;margin-top:4px;font-weight:600;">{{ form.password.errors|striptags }}</div>
+        {% endif %}
       </div>
 
       <button type="submit" class="bb-btn bb-btn-primary" style="width:100%;padding:13px;font-size:15px;margin-top:10px;">
@@ -32,13 +46,6 @@
 
     <div style="text-align:center;margin-top:24px;padding-top:20px;border-top:1px solid var(--color-border);font-size:14px;color:var(--color-text-secondary);">
       New to BorrowBuddy? <a href="{% url 'accounts:register' %}" style="color:var(--color-primary);font-weight:700;">Create an account</a>
-    </div>
-
-    <!-- Demo Accounts Quick Fill Hint -->
-    <div style="margin-top:20px;background:var(--color-sage-light);padding:14px;border-radius:var(--radius-sm);font-size:12.5px;color:var(--color-primary);">
-      <strong>Demo Accounts:</strong><br>
-      • Username: <code>aryan</code> / Password: <code>borrowbuddy123</code><br>
-      • Username: <code>sneha</code> / Password: <code>borrowbuddy123</code>
     </div>
   </div>
 </div>

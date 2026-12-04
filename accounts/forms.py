@@ -26,20 +26,37 @@ class RegistrationForm(UserCreationForm):
         if 'password2' in self.fields:
             self.fields['password2'].widget.attrs.update({'class': 'bb-form-control', 'placeholder': 'Confirm your password'})
 
+    def clean_username(self):
+        username = self.cleaned_data.get('username', '').strip()
+        if not username:
+            raise forms.ValidationError("Username is required.")
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("This username is already taken. Please choose another.")
+        return username
+
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
         if not email:
             raise forms.ValidationError("Email address is required.")
 
-        if User.objects.filter(email=email).exists():
+        if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email address already exists. Please log in.")
 
         return email
 
 
 class LoginForm(AuthenticationForm):
-    username = forms.CharField(widget=forms.TextInput(attrs={'class': 'bb-form-control', 'placeholder': 'Username or Email'}))
-    password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'bb-form-control', 'placeholder': 'Password'}))
+    username = forms.CharField(
+        label="Username or Email",
+        widget=forms.TextInput(attrs={'class': 'bb-form-control', 'placeholder': 'Username or Email'})
+    )
+    password = forms.CharField(
+        label="Password",
+        widget=forms.PasswordInput(attrs={'class': 'bb-form-control', 'placeholder': 'Password'})
+    )
+
+    def clean_username(self):
+        return self.cleaned_data.get('username', '').strip()
 
 
 class ProfileUpdateForm(forms.ModelForm):

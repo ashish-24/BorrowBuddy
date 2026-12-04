@@ -3,17 +3,30 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import RegistrationForm, LoginForm, ProfileUpdateForm
 from .models import User
 from borrowing.models import BorrowRequest
+from core.metrics import calculate_money_saved
 from listings.models import Item
 from reviews.models import Review
+
+
+def _get_safe_next_url(request, default='accounts:dashboard'):
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return next_url
+    return default
 
 
 def register_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:dashboard')
+
+    next_url = _get_safe_next_url(request)
 
     if request.method == 'POST':
         form = RegistrationForm(request.POST)
@@ -26,13 +39,13 @@ def register_view(request):
 
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             messages.success(request, f"Welcome to BorrowBuddy, {user.first_name or user.username}!")
-            return redirect('accounts:dashboard')
+            return redirect(next_url)
         else:
             messages.error(request, "Please correct the errors below to create your account.")
     else:
         form = RegistrationForm()
 
-    return render(request, 'accounts/register.html', {'form': form})
+    return render(request, 'accounts/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
 def verify_otp_view(request):
@@ -46,7 +59,8 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:dashboard')
 
-    redirect_to = request.GET.get('next', 'accounts:dashboard')
+    next_raw = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    redirect_to = _get_safe_next_url(request)
 
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
@@ -59,7 +73,7 @@ def login_view(request):
             # Activate any legacy account that was created while email verification was enabled
             username = request.POST.get('username', '').strip()
             try:
-                candidate = User.objects.filter(Q(username=username) | Q(email=username)).first()
+                candidate = User.objects.filter(Q(username__iexact=username) | Q(email__iexact=username)).first()
                 if candidate and candidate.check_password(request.POST.get('password', '')) and not candidate.is_email_verified:
                     candidate.is_email_verified = True
                     candidate.is_active = True
@@ -70,16 +84,17 @@ def login_view(request):
             except Exception:
                 pass
 
-            messages.error(request, "Invalid username or password. Please try again.")
+            messages.error(request, "Invalid username/email or password. Please try again.")
     else:
         form = LoginForm()
 
-    return render(request, 'accounts/login.html', {'form': form, 'next': redirect_to})
+    return render(request, 'accounts/login.html', {'form': form, 'next': next_raw})
 
 
 def logout_view(request):
-    logout(request)
-    messages.info(request, "You have been logged out safely.")
+    if request.method == 'POST':
+        logout(request)
+        messages.info(request, "You have been logged out safely.")
     return redirect('core:home')
 
 
@@ -106,8 +121,9 @@ def dashboard_view(request):
     ).order_by('end_date')[:3]
 
     # Completed transactions for impact metrics
-    completed_borrows = user.borrow_requests_made.filter(status='returned').count()
-    money_saved = completed_borrows * 1200
+    returned_qs = user.borrow_requests_made.filter(status='returned')
+    completed_borrows = returned_qs.count()
+    money_saved = calculate_money_saved(returned_qs)
     co2_saved = round(completed_borrows * 3.5, 1)
 
     context = {

@@ -165,3 +165,51 @@ class BorrowBuddyWorkflowTests(TestCase):
         self.assertEqual(poll_res.status_code, 200)
         poll_data = poll_res.json()
         self.assertEqual(len(poll_data.get('messages', [])), 1)
+
+    def test_login_with_email_and_case_insensitive_username_persists_on_refresh(self):
+        # Login using email (case-insensitive)
+        res = self.client.post(reverse('accounts:login'), {
+            'username': 'OWNER@TEST.COM',
+            'password': 'password123',
+        })
+        self.assertEqual(res.status_code, 302)
+        self.assertRedirects(res, reverse('accounts:dashboard'))
+
+        # Simulate page refreshes on dashboard and home
+        dash1 = self.client.get(reverse('accounts:dashboard'))
+        self.assertEqual(dash1.status_code, 200)
+        self.assertContains(dash1, "Welcome back, Test!")
+        home1 = self.client.get(reverse('core:home'))
+        self.assertEqual(home1.status_code, 200)
+        self.assertContains(home1, self.owner.username)
+        dash2 = self.client.get(reverse('accounts:dashboard'))
+        self.assertEqual(dash2.status_code, 200)
+
+        # GET to logout should NOT log user out
+        self.client.get(reverse('accounts:logout'))
+        dash3 = self.client.get(reverse('accounts:dashboard'))
+        self.assertEqual(dash3.status_code, 200)
+
+        # POST to logout DOES log user out
+        self.client.post(reverse('accounts:logout'))
+        dash4 = self.client.get(reverse('accounts:dashboard'))
+        self.assertEqual(dash4.status_code, 302)
+
+        # Login with case-insensitive username + next redirect
+        next_url = reverse('listings:create')
+        res2 = self.client.post(reverse('accounts:login'), {
+            'username': 'TestOwner',
+            'password': 'password123',
+            'next': next_url,
+        })
+        self.assertEqual(res2.status_code, 302)
+        self.assertRedirects(res2, next_url)
+
+    def test_empty_inbox_and_toggle_save_without_referer(self):
+        self.client.login(username="testborrower", password="password123")
+        inbox_res = self.client.get(reverse('messaging:inbox'))
+        self.assertEqual(inbox_res.status_code, 200)
+
+        save_res = self.client.get(reverse('listings:toggle_save', kwargs={'slug': self.item.slug}))
+        self.assertEqual(save_res.status_code, 302)
+        self.assertRedirects(save_res, reverse('listings:detail', kwargs={'slug': self.item.slug}))

@@ -131,6 +131,21 @@ LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'core:home'
 LOGOUT_REDIRECT_URL = 'core:home'
 
+AUTHENTICATION_BACKENDS = [
+    'accounts.backends.EmailOrUsernameBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# Session persistence across refreshes & browser reloads
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 days
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_SAVE_EVERY_REQUEST = True
+if os.environ.get('VERCEL') and not DATABASE_URL:
+    # Keep sessions in signed cookies on serverless instances without shared DB
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+
 # Gemini API config
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 
