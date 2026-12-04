@@ -262,6 +262,30 @@ class BorrowBuddyWorkflowTests(TestCase):
             self.assertEqual(home_res2.status_code, 200)
             self.assertContains(home_res2, 'verceluser')
 
+            # Create an item on Instance A, then wipe user & item to simulate Instance B
+            create_res = self.client.post(reverse('listings:create'), {
+                'title': 'iPhone 15',
+                'category': self.category.id,
+                'description': 'Mint condition iPhone 15.',
+                'condition': 'like_new',
+                'daily_price': '200',
+                'location_name': 'LPU Campus',
+            })
+            self.assertEqual(create_res.status_code, 302)
+            Item.objects.filter(slug='iphone-15').delete()
+            User.objects.filter(username='verceluser').delete()
+
+            # View Product / My Listings / Explore on Instance B should succeed (200 OK)
+            detail_res = self.client.get(reverse('listings:detail', kwargs={'slug': 'iphone-15'}))
+            self.assertEqual(detail_res.status_code, 200)
+            self.assertContains(detail_res, 'iPhone 15')
+            my_res = self.client.get(reverse('listings:my_listings'))
+            self.assertEqual(my_res.status_code, 200)
+            self.assertContains(my_res, 'iPhone 15')
+            exp_res = self.client.get(reverse('listings:explore'))
+            self.assertEqual(exp_res.status_code, 200)
+            self.assertContains(exp_res, 'iPhone 15')
+
     def test_contact_form_and_item_validation(self):
         res = self.client.post(reverse('core:contact'), {
             'name': 'Ashish',

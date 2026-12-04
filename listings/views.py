@@ -1,3 +1,4 @@
+import os
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -6,6 +7,34 @@ from django.db.models import Q
 from .models import Item, Category, ItemImage, SavedItem
 from .forms import ItemForm
 from reviews.models import Review
+
+
+def _sync_session_item_snapshot(request, item, remove=False):
+    """Keep user's recent items in signed session cookie for serverless SQLite."""
+    if not (os.environ.get('VERCEL') and not os.environ.get('DATABASE_URL')):
+        return
+    items = [it for it in request.session.get('_bb_user_items', []) if it.get('slug') != item.slug]
+    if not remove:
+        items.insert(0, {
+            'slug': item.slug,
+            'title': item.title[:200],
+            'category_id': item.category_id,
+            'description': (item.description or '')[:240],
+            'condition': item.condition,
+            'daily_price': str(item.daily_price),
+            'is_free': bool(item.is_free),
+            'security_deposit': str(item.security_deposit),
+            'location_name': (item.location_name or '')[:120],
+            'distance_km': float(item.distance_km or 1.5),
+            'rules': (item.rules or '')[:120],
+            'pickup_instructions': (item.pickup_instructions or '')[:120],
+            'min_duration_days': int(item.min_duration_days or 1),
+            'max_duration_days': int(item.max_duration_days or 14),
+            'is_available': bool(item.is_available),
+            'is_paused': bool(item.is_paused),
+        })
+    request.session['_bb_user_items'] = items[:5]
+    request.session.modified = True
 
 
 def explore_view(request):
@@ -121,6 +150,7 @@ def item_create_view(request):
                     is_primary=True
                 )
 
+            _sync_session_item_snapshot(request, item)
             messages.success(request, f"'{item.title}' is now listed for community borrowing!")
             return redirect('listings:detail', slug=item.slug)
     else:
@@ -144,6 +174,7 @@ def item_edit_view(request, slug):
                 # Set as primary or create
                 ItemImage.objects.filter(item=item, is_primary=True).update(is_primary=False)
                 ItemImage.objects.create(item=item, image=request.FILES['primary_image'], is_primary=True)
+            _sync_session_item_snapshot(request, item)
             messages.success(request, "Your listing has been updated.")
             return redirect('listings:detail', slug=item.slug)
     else:
@@ -157,6 +188,7 @@ def item_toggle_pause_view(request, slug):
     item = get_object_or_404(Item, slug=slug, owner=request.user)
     item.is_paused = not item.is_paused
     item.save(update_fields=['is_paused'])
+    _sync_session_item_snapshot(request, item)
     status = "paused" if item.is_paused else "activated"
     messages.info(request, f"Listing '{item.title}' has been {status}.")
     return redirect('listings:my_listings')
@@ -167,6 +199,7 @@ def item_delete_view(request, slug):
     item = get_object_or_404(Item, slug=slug, owner=request.user)
     if request.method == 'POST':
         title = item.title
+        _sync_session_item_snapshot(request, item, remove=True)
         item.delete()
         messages.success(request, f"Listing '{title}' has been deleted.")
         return redirect('listings:my_listings')
