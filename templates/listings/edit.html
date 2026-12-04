@@ -86,6 +86,12 @@
       </div>
 
       <div class="bb-form-group">
+        <label class="bb-form-label">Specific Community (Optional)</label>
+        {{ form.community }}
+        <small style="color:var(--color-text-muted);font-size:12px;">Leave empty to share with the entire public campus / city.</small>
+      </div>
+
+      <div class="bb-form-group">
         <label class="bb-form-label">Borrowing Rules</label>
         {{ form.rules }}
       </div>
@@ -93,6 +99,17 @@
       <div class="bb-form-group">
         <label class="bb-form-label">Pickup & Handover Guidelines</label>
         {{ form.pickup_instructions }}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="bb-form-group">
+          <label class="bb-form-label">Minimum Borrow Duration (days)</label>
+          {{ form.min_duration_days }}
+        </div>
+        <div class="bb-form-group">
+          <label class="bb-form-label">Maximum Borrow Duration (days)</label>
+          {{ form.max_duration_days }}
+        </div>
       </div>
 
       <div class="bb-form-group">

@@ -5,6 +5,12 @@ from .models import Item, Category, ItemImage
 class ItemForm(forms.ModelForm):
     primary_image = forms.ImageField(required=False, widget=forms.FileInput(attrs={'class': 'bb-form-control'}))
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for fname in ('daily_price', 'security_deposit', 'distance_km', 'min_duration_days', 'max_duration_days'):
+            if fname in self.fields:
+                self.fields[fname].required = False
+
     class Meta:
         model = Item
         fields = [
@@ -32,6 +38,17 @@ class ItemForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get('daily_price') is None:
+            cleaned['daily_price'] = 0.00
+        if cleaned.get('security_deposit') is None:
+            cleaned['security_deposit'] = 0.00
+        if cleaned.get('distance_km') is None:
+            cleaned['distance_km'] = getattr(self.instance, 'distance_km', None) or 1.5
+        if cleaned.get('min_duration_days') is None:
+            cleaned['min_duration_days'] = getattr(self.instance, 'min_duration_days', None) or 1
+        if cleaned.get('max_duration_days') is None:
+            cleaned['max_duration_days'] = getattr(self.instance, 'max_duration_days', None) or 14
+
         daily_price = cleaned.get('daily_price')
         security_deposit = cleaned.get('security_deposit')
         distance_km = cleaned.get('distance_km')

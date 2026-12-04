@@ -42,6 +42,21 @@
 
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
+      {% if form.errors %}
+        <div style="color:var(--color-error);background:#fde8e7;border:1px solid #f9c0bc;padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:20px;">
+          <strong>Please fix the errors below:</strong>
+          <ul style="margin:6px 0 0 18px;padding:0;">
+            {% for field in form %}
+              {% for error in field.errors %}
+                <li>{{ field.label }}: {{ error }}</li>
+              {% endfor %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
         <div class="bb-form-group">
           <label class="bb-form-label">First Name</label>

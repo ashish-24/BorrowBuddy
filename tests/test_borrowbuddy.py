@@ -287,3 +287,52 @@ class BorrowBuddyWorkflowTests(TestCase):
         })
         self.assertEqual(bad_item_res.status_code, 200)
         self.assertContains(bad_item_res, 'Maximum duration must be greater than or equal to minimum duration.')
+
+    def test_create_and_edit_item_with_image_and_default_durations(self):
+        import io
+        import tempfile
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+
+        buf = io.BytesIO()
+        Image.new('RGB', (10, 10), color='green').save(buf, format='PNG')
+        img_file = SimpleUploadedFile('test_cam.png', buf.getvalue(), content_type='image/png')
+
+        with tempfile.TemporaryDirectory() as tmpdir, override_settings(MEDIA_ROOT=tmpdir):
+            self.client.login(username='testowner', password='password123')
+            # Create item without explicitly passing min/max duration days, with image upload
+            res = self.client.post(reverse('listings:create'), {
+                'title': 'TI-84 Graphing Calculator',
+                'category': self.category.id,
+                'description': 'Great calculator for engineering exams.',
+                'condition': 'like_new',
+                'location_name': 'LPU Campus',
+                'primary_image': img_file,
+            })
+            self.assertEqual(res.status_code, 302)
+            created = Item.objects.get(title='TI-84 Graphing Calculator')
+            self.assertEqual(created.min_duration_days, 1)
+            self.assertEqual(created.max_duration_days, 14)
+            self.assertEqual(created.images.count(), 1)
+            self.assertTrue(created.primary_image_url.startswith('/media/'))
+
+            # Edit item (and verify edit form renders min/max duration fields)
+            edit_get = self.client.get(reverse('listings:edit', kwargs={'slug': created.slug}))
+            self.assertEqual(edit_get.status_code, 200)
+            self.assertContains(edit_get, 'name="min_duration_days"')
+            self.assertContains(edit_get, 'name="max_duration_days"')
+
+            edit_post = self.client.post(reverse('listings:edit', kwargs={'slug': created.slug}), {
+                'title': 'TI-84 Plus CE Calculator',
+                'category': self.category.id,
+                'description': 'Updated description.',
+                'condition': 'good',
+                'daily_price': '40',
+                'location_name': 'BH-4, LPU Campus',
+            })
+            self.assertEqual(edit_post.status_code, 302)
+            created.refresh_from_db()
+            self.assertEqual(created.title, 'TI-84 Plus CE Calculator')
+            self.assertEqual(created.min_duration_days, 1)
+            self.assertEqual(created.max_duration_days, 14)

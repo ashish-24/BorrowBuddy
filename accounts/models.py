@@ -83,7 +83,11 @@ class User(AbstractUser):
     @property
     def avatar_url(self):
         if self.avatar and hasattr(self.avatar, 'url'):
-            return self.avatar.url
+            try:
+                if self.avatar.storage.exists(self.avatar.name):
+                    return self.avatar.url
+            except Exception:
+                pass
         initials = (self.first_name[:1] + self.last_name[:1]) if self.first_name else self.username[:2]
         return f"https://ui-avatars.com/api/?name={initials}&background=244B3C&color=F8F7F2&size=128"
 

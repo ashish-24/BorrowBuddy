@@ -99,7 +99,11 @@ class Item(models.Model):
         if not primary:
             primary = self.images.first()
         if primary and primary.image:
-            return primary.image.url
+            try:
+                if primary.image.storage.exists(primary.image.name):
+                    return primary.image.url
+            except Exception:
+                pass
         # Category-based fallback high-res realistic product photos
         fallbacks = {
             'electronics': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80',
